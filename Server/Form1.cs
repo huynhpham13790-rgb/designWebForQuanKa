@@ -15,7 +15,13 @@ namespace Server
         private FlowLayoutPanel khungTheDuLieu = null!;
         private FlowLayoutPanel khungDanhSachCanhBao = null!;
         private Label lblTrangThaiKetNoi = null!;
+        private Panel khungNoiDungChinh = null!;
+        private DashboardView manHinhDashboard = null!;
+        private BedManagementView manHinhGiuong = null!;
+        private Button nutDashboard = null!;
+        private Button nutGiuongBenh = null!;
         private readonly Dictionary<string, BedCardView> danhSachGiuong = new Dictionary<string, BedCardView>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, BedData> duLieuGiuongHienTai = new Dictionary<string, BedData>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, Label> nhanThongKe = new Dictionary<string, Label>(StringComparer.OrdinalIgnoreCase);
         private readonly List<Panel> danhSachThe = new List<Panel>();
         private readonly BedDataReceiver boNhanDuLieu;
@@ -61,6 +67,7 @@ namespace Server
             nhanThongKe.Clear();
             danhSachGiuong.Clear();
             danhSachThe.Clear();
+            duLieuGiuongHienTai.Clear();
 
             Text = "HIS Server Console";
             MinimumSize = new Size(1120, 680);
@@ -79,28 +86,23 @@ namespace Server
             Controls.Add(root);
 
             root.Controls.Add(TaoThanhDieuHuong(), 0, 0);
+            khungNoiDungChinh = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.FromArgb(244, 248, 253)
+            };
+            root.Controls.Add(khungNoiDungChinh, 1, 0);
 
-            TableLayoutPanel boCucChinh = new TableLayoutPanel();
-            boCucChinh.Dock = DockStyle.Fill;
-            boCucChinh.BackColor = Color.FromArgb(242, 246, 251);
-            boCucChinh.RowCount = 4;
-            boCucChinh.ColumnCount = 1;
-            boCucChinh.RowStyles.Add(new RowStyle(SizeType.Absolute, 118));
-            boCucChinh.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));
-            boCucChinh.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            boCucChinh.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
-            root.Controls.Add(boCucChinh, 1, 0);
+            manHinhDashboard = new DashboardView();
+            manHinhGiuong = new BedManagementView();
+            khungNoiDungChinh.Controls.Add(manHinhDashboard);
+            khungNoiDungChinh.Controls.Add(manHinhGiuong);
 
-            boCucChinh.Controls.Add(TaoThanhTieuDe(), 0, 0);
-            boCucChinh.Controls.Add(TaoThanhTimKiemVaLoc(), 0, 1);
-            boCucChinh.Controls.Add(TaoKhuVucNoiDung(), 0, 2);
-            boCucChinh.Controls.Add(TaoThanhTrangThaiDuoi(), 0, 3);
+            lblTrangThaiKetNoi = new Label();
 
             TaoBonGiuongBenh();
             CapNhatThongKe();
-
-            khungTheDuLieu.Resize += (s, e) => DieuChinhKichThuocThe();
-            khungDanhSachCanhBao.Resize += (s, e) => DieuChinhKichThuocCanhBao();
+            ChuyenTab("Giường bệnh");
         }
 
         private Control TaoThanhDieuHuong()
@@ -118,10 +120,17 @@ namespace Server
             tenApp.Size = new Size(118, 42);
             sidebar.Controls.Add(tenApp);
 
-            string[] muc =
+            int y = 62;
+            nutDashboard = TaoNutDieuHuong("▦  Dashboard", y, () => ChuyenTab("Dashboard"));
+            sidebar.Controls.Add(nutDashboard);
+            y += 48;
+
+            nutGiuongBenh = TaoNutDieuHuong("▭  Giường bệnh", y, () => ChuyenTab("Giường bệnh"));
+            sidebar.Controls.Add(nutGiuongBenh);
+            y += 48;
+
+            string[] mucTinh =
             {
-                "▦  Dashboard",
-                "▭  Giường bệnh",
                 "⚠  Cảnh báo    3",
                 "○  Bệnh nhân",
                 "▣  Thiết bị",
@@ -130,18 +139,9 @@ namespace Server
                 "▤  Nhật ký"
             };
 
-            int y = 62;
-            for (int i = 0; i < muc.Length; i++)
+            foreach (string muc in mucTinh)
             {
-                Label item = new Label();
-                item.Text = muc[i];
-                item.Font = new Font("Segoe UI", 9, i == 0 ? FontStyle.Bold : FontStyle.Regular);
-                item.ForeColor = Color.White;
-                item.BackColor = i == 0 ? Color.FromArgb(39, 125, 235) : Color.Transparent;
-                item.TextAlign = ContentAlignment.MiddleLeft;
-                item.Location = new Point(8, y);
-                item.Size = new Size(124, 42);
-                item.Padding = new Padding(10, 0, 0, 0);
+                Button item = TaoNutDieuHuong(muc, y, null);
                 sidebar.Controls.Add(item);
                 y += 48;
             }
@@ -172,6 +172,56 @@ namespace Server
             admin.Controls.Add(user);
 
             return sidebar;
+        }
+
+        private Button TaoNutDieuHuong(string noiDung, int y, Action? xuLyClick)
+        {
+            Button nut = new Button();
+            nut.Text = noiDung;
+            nut.FlatStyle = FlatStyle.Flat;
+            nut.FlatAppearance.BorderSize = 0;
+            nut.ForeColor = Color.White;
+            nut.BackColor = Color.Transparent;
+            nut.TextAlign = ContentAlignment.MiddleLeft;
+            nut.Font = new Font("Segoe UI", 9, FontStyle.Regular);
+            nut.Location = new Point(8, y);
+            nut.Size = new Size(124, 42);
+            nut.Padding = new Padding(10, 0, 0, 0);
+            nut.Cursor = xuLyClick == null ? Cursors.Default : Cursors.Hand;
+
+            if (xuLyClick != null)
+            {
+                nut.Click += (s, e) => xuLyClick();
+            }
+
+            return nut;
+        }
+
+        private void ChuyenTab(string tab)
+        {
+            bool laDashboard = tab == "Dashboard";
+            manHinhDashboard.Visible = laDashboard;
+            manHinhGiuong.Visible = !laDashboard;
+            manHinhDashboard.SendToBack();
+            manHinhGiuong.SendToBack();
+
+            if (laDashboard)
+            {
+                manHinhDashboard.BringToFront();
+            }
+            else
+            {
+                manHinhGiuong.BringToFront();
+            }
+
+            CapNhatTrangThaiNutDieuHuong(nutDashboard, laDashboard);
+            CapNhatTrangThaiNutDieuHuong(nutGiuongBenh, !laDashboard);
+        }
+
+        private void CapNhatTrangThaiNutDieuHuong(Button nut, bool dangChon)
+        {
+            nut.BackColor = dangChon ? Color.FromArgb(39, 125, 235) : Color.Transparent;
+            nut.Font = new Font("Segoe UI", 9, dangChon ? FontStyle.Bold : FontStyle.Regular);
         }
 
         private Control TaoThanhTieuDe()
@@ -545,6 +595,7 @@ namespace Server
             lblTrangThaiKetNoi.ForeColor = thongBao.StartsWith("Lỗi", StringComparison.OrdinalIgnoreCase)
                 ? Color.FromArgb(220, 60, 60)
                 : Color.FromArgb(30, 160, 80);
+            manHinhDashboard.SetConnectionStatus(thongBao, !thongBao.StartsWith("Lỗi", StringComparison.OrdinalIgnoreCase));
         }
 
         private void KhoiDongCloudflared()
@@ -664,18 +715,17 @@ namespace Server
         {
             DateTime thoiGianHienTai = DateTime.Now;
 
-            foreach (BedCardView theGiuong in danhSachGiuong.Values)
+            foreach (BedData duLieu in duLieuGiuongHienTai.Values.ToList())
             {
-                if (theGiuong.KhungThe.Tag is not BedData duLieu)
-                {
-                    continue;
-                }
-
                 TimeSpan khoangThoiGian = thoiGianHienTai - duLieu.ThoiGianCapNhat;
 
-                if (khoangThoiGian.TotalSeconds > 3)
+                if (khoangThoiGian.TotalSeconds > 3 && duLieu.TrangThai != "NGOẠI TUYẾN")
                 {
-                    ChuyenGiuongSangNgoaiTuyen(theGiuong, duLieu);
+                    BedData duLieuNgoaiTuyen = duLieu.WithStatus("NGOẠI TUYẾN");
+                    duLieuGiuongHienTai[duLieu.MaGiuong] = duLieuNgoaiTuyen;
+                    manHinhGiuong.MarkOffline(duLieuNgoaiTuyen);
+                    manHinhDashboard.UpdateBeds(duLieuGiuongHienTai.Values);
+                    CapNhatGiuongApi(duLieuNgoaiTuyen);
                 }
             }
 
@@ -724,24 +774,17 @@ namespace Server
 
             lblTrangThaiKetNoi.Text = loi;
             lblTrangThaiKetNoi.ForeColor = Color.FromArgb(220, 60, 60);
+            manHinhDashboard.SetConnectionStatus(loi, false);
         }
 
         private void ThemHoacCapNhatGiuong(BedData duLieu)
         {
-            if (!danhSachGiuong.TryGetValue(duLieu.MaGiuong, out BedCardView? theGiuong))
-            {
-                theGiuong = TaoTheGiuongBenh(duLieu);
-                danhSachGiuong[duLieu.MaGiuong] = theGiuong;
-                danhSachThe.Add(theGiuong.KhungThe);
-                khungTheDuLieu.Controls.Add(theGiuong.KhungThe);
-            }
-
-            CapNhatTheGiuong(theGiuong, duLieu);
+            duLieuGiuongHienTai[duLieu.MaGiuong] = duLieu;
+            manHinhGiuong.UpsertBed(duLieu);
+            manHinhDashboard.UpdateBeds(duLieuGiuongHienTai.Values);
             CapNhatGiuongApi(duLieu);
             CapNhatCanhBao(duLieu);
             CapNhatThongKe();
-            DieuChinhKichThuocThe();
-            DieuChinhKichThuocCanhBao();
         }
 
         private BedCardView TaoTheGiuongBenh(BedData duLieu)
@@ -952,6 +995,12 @@ namespace Server
 
         private void ThemCanhBao(BedData duLieu, string noiDung)
         {
+            if (khungDanhSachCanhBao == null || khungDanhSachCanhBao.IsDisposed)
+            {
+                ThemCanhBaoApi(duLieu, noiDung, DateTime.Now);
+                return;
+            }
+
             Color mau = LayMauTrangThai(duLieu.TrangThai);
             DateTime thoiGianCanhBao = DateTime.Now;
             ThemCanhBaoApi(duLieu, noiDung, thoiGianCanhBao);
@@ -1053,10 +1102,12 @@ namespace Server
         }
         private void CapNhatThongKe()
         {
-            List<BedData> duLieu = danhSachGiuong.Values
-                .Select(view => view.KhungThe.Tag)
-                .OfType<BedData>()
-                .ToList();
+            List<BedData> duLieu = duLieuGiuongHienTai.Values.ToList();
+
+            if (nhanThongKe.Count == 0)
+            {
+                return;
+            }
 
             nhanThongKe["Giường"].Text = duLieu.Count.ToString();
             nhanThongKe["Nguy cấp"].Text = duLieu.Count(x => x.TrangThai == "NGUY CẤP").ToString();
@@ -1066,22 +1117,7 @@ namespace Server
 
         private void ApDungBoLoc(string tuKhoa)
         {
-            foreach (BedCardView view in danhSachGiuong.Values)
-            {
-                if (view.KhungThe.Tag is not BedData duLieu)
-                {
-                    continue;
-                }
-
-                bool khopTuKhoa = string.IsNullOrWhiteSpace(tuKhoa)
-                    || duLieu.MaGiuong.Contains(tuKhoa, StringComparison.OrdinalIgnoreCase)
-                    || duLieu.Phong.Contains(tuKhoa, StringComparison.OrdinalIgnoreCase);
-
-                bool khopTrangThai = boLocHienTai == "Tất cả"
-                    || string.Equals(duLieu.TrangThai, boLocHienTai.ToUpperInvariant(), StringComparison.OrdinalIgnoreCase);
-
-                view.KhungThe.Visible = khopTuKhoa && khopTrangThai;
-            }
+            // Bộ lọc giường bệnh đã được chuyển sang BedManagementView.
         }
 
         private string TinhTrangThai(BedData duLieu)
@@ -1136,37 +1172,7 @@ namespace Server
 
         private void DieuChinhKichThuocThe()
         {
-            if (khungTheDuLieu == null || danhSachThe.Count == 0)
-            {
-                return;
-            }
-
-            int chieuRongKhaDung = khungTheDuLieu.ClientSize.Width
-                - khungTheDuLieu.Padding.Left
-                - khungTheDuLieu.Padding.Right
-                - SystemInformation.VerticalScrollBarWidth
-                - 18;
-
-            // Giao diện server cần cố định 2 giường mỗi hàng khi còn đủ không gian đọc được.
-            int soCot = chieuRongKhaDung >= 620 ? 2 : 1;
-            int tongMarginMoiThe = 16;
-            int chieuRongThe = (chieuRongKhaDung / soCot) - tongMarginMoiThe - 6;
-
-            if (soCot == 2 && chieuRongThe < 300)
-            {
-                chieuRongThe = 300;
-            }
-            else if (soCot == 1 && chieuRongThe < 440)
-            {
-                chieuRongThe = 440;
-            }
-
-            foreach (Panel the in danhSachThe)
-            {
-                the.Width = chieuRongThe;
-            }
-
-            khungTheDuLieu.PerformLayout();
+            // Card giường hiện tự resize trong BedManagementView.
         }
         private void DieuChinhKichThuocCanhBao()
         {
