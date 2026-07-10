@@ -16,6 +16,7 @@ namespace Server
         private readonly Func<IReadOnlyList<BedData>> getBeds;
         private readonly Func<IReadOnlyList<AlertData>> getAlerts;
         private readonly Action<string> acknowledgeAlert;
+        private readonly Action<string> registerMobileToken;
         private readonly Action<string> reportStatus;
         private readonly CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
         private readonly JsonSerializerOptions jsonOptions = new JsonSerializerOptions
@@ -32,12 +33,14 @@ namespace Server
             Func<IReadOnlyList<BedData>> getBeds,
             Func<IReadOnlyList<AlertData>> getAlerts,
             Action<string> acknowledgeAlert,
+            Action<string> registerMobileToken,
             Action<string> reportStatus)
         {
             this.port = port;
             this.getBeds = getBeds;
             this.getAlerts = getAlerts;
             this.acknowledgeAlert = acknowledgeAlert;
+            this.registerMobileToken = registerMobileToken;
             this.reportStatus = reportStatus;
         }
 
@@ -173,6 +176,25 @@ namespace Server
                     return;
                 }
 
+                if (method == "POST" && path.Equals("/api/mobile/register-token", StringComparison.OrdinalIgnoreCase))
+                {
+                    string body = await ReadRequestBodyAsync(context.Request);
+                    using JsonDocument document = JsonDocument.Parse(body);
+                    string token = document.RootElement.TryGetProperty("token", out JsonElement tokenElement)
+                        ? tokenElement.GetString() ?? string.Empty
+                        : string.Empty;
+
+                    if (string.IsNullOrWhiteSpace(token))
+                    {
+                        await WriteErrorAsync(context.Response, 400, "Missing FCM token");
+                        return;
+                    }
+
+                    registerMobileToken(token);
+                    await WriteJsonAsync(context.Response, new { ok = true });
+                    return;
+                }
+
                 await WriteErrorAsync(context.Response, 404, "Not found");
             }
             catch (Exception ex)
@@ -233,6 +255,12 @@ namespace Server
             response.ContentLength64 = buffer.Length;
             await response.OutputStream.WriteAsync(buffer, 0, buffer.Length);
             response.Close();
+        }
+
+        private static async Task<string> ReadRequestBodyAsync(HttpListenerRequest request)
+        {
+            using StreamReader reader = new StreamReader(request.InputStream, request.ContentEncoding ?? Encoding.UTF8);
+            return await reader.ReadToEndAsync();
         }
 
         private async Task WriteErrorAsync(HttpListenerResponse response, int statusCode, string message)

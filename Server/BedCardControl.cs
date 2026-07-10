@@ -168,33 +168,22 @@ namespace Server
             {
                 lblConnection.Text = "● Mất kết nối";
                 lblConnection.ForeColor = Color.FromArgb(100, 112, 130);
-                SetOfflineVitals();
             }
             else
             {
                 lblConnection.Text = "● Trực tuyến";
                 lblConnection.ForeColor = Color.FromArgb(0, 150, 84);
-                lblSpo2.Text = data.Spo2 + "%";
-                lblSpo2.ForeColor = GetSpo2Color(data.Spo2);
-                lblHeartRate.Text = data.NhipTim + " bpm";
-                lblHeartRate.ForeColor = GetHeartRateColor(data.NhipTim);
-                lblTemperature.Text = data.NhietDo.ToString("0.0") + " °C";
-                lblTemperature.ForeColor = GetTemperatureColor(data.NhietDo);
-                lblDripRate.Text = data.TocDoNhoGiot + " /phút";
-                lblDripRate.ForeColor = Color.FromArgb(0, 150, 84);
             }
 
+            lblSpo2.Text = data.Spo2 > 0 ? data.Spo2 + "%" : "--";
+            lblSpo2.ForeColor = data.Spo2 > 0 ? GetSpo2Color(data.Spo2) : Color.FromArgb(105, 118, 135);
+            lblHeartRate.Text = data.NhipTim > 0 ? data.NhipTim + " bpm" : "--";
+            lblHeartRate.ForeColor = data.NhipTim > 0 ? GetHeartRateColor(data.NhipTim) : Color.FromArgb(105, 118, 135);
+            lblTemperature.Text = data.NhietDo > 0 ? data.NhietDo.ToString("0.0") + " °C" : "--";
+            lblTemperature.ForeColor = data.NhietDo > 0 ? GetTemperatureColor(data.NhietDo) : Color.FromArgb(105, 118, 135);
+            lblDripRate.Text = data.TocDoNhoGiot > 0 ? data.TocDoNhoGiot + " /phút" : "--";
+            lblDripRate.ForeColor = data.TocDoNhoGiot > 0 ? Color.FromArgb(0, 150, 84) : Color.FromArgb(105, 118, 135);
             lblUpdated.Text = "Cập nhật: " + data.ThoiGianCapNhat.ToString("HH:mm:ss");
-        }
-
-        private void SetOfflineVitals()
-        {
-            Label[] labels = { lblSpo2, lblHeartRate, lblTemperature, lblDripRate };
-            foreach (Label label in labels)
-            {
-                label.Text = "--";
-                label.ForeColor = Color.FromArgb(105, 118, 135);
-            }
         }
 
         private static Label AddMetric(TableLayoutPanel parent, int column, string icon, string name)

@@ -58,6 +58,7 @@ namespace Server
         public void UpdateBeds(IEnumerable<BedData> beds)
         {
             List<BedData> data = beds.ToList();
+            SuspendLayout();
             lblTotal.Text = data.Count.ToString();
             lblWarning.Text = data.Count(x => x.TrangThai == "CẢNH BÁO").ToString();
             lblCritical.Text = data.Count(x => x.TrangThai == "NGUY CẤP").ToString();
@@ -79,7 +80,8 @@ namespace Server
             {
                 Label row = MakeLabel(group.Key + ": " + group.Count() + " giường", 10, FontStyle.Bold, Color.FromArgb(18, 43, 73));
                 row.Height = 30;
-                row.Width = 360;
+                row.Width = Math.Max(360, roomSummary.ClientSize.Width - 28);
+                row.Dock = DockStyle.None;
                 row.TextAlign = ContentAlignment.MiddleLeft;
                 roomSummary.Controls.Add(row);
             }
@@ -88,6 +90,8 @@ namespace Server
             {
                 roomSummary.Controls.Add(MakeEmpty("Chưa có dữ liệu phòng"));
             }
+
+            ResumeLayout(true);
         }
 
         public void SetConnectionStatus(string text, bool ok)
@@ -196,6 +200,7 @@ namespace Server
             Label row = MakeLabel(bed.TrangThai + "  •  " + bed.MaGiuong + " - " + BuildMessage(bed), 9, FontStyle.Bold, color);
             row.Height = 34;
             row.Width = 430;
+            row.Dock = DockStyle.None;
             row.TextAlign = ContentAlignment.MiddleLeft;
             return row;
         }
@@ -205,6 +210,7 @@ namespace Server
             Label empty = MakeLabel(text, 10, FontStyle.Regular, Color.FromArgb(95, 110, 130));
             empty.Height = 34;
             empty.Width = 360;
+            empty.Dock = DockStyle.None;
             empty.TextAlign = ContentAlignment.MiddleLeft;
             return empty;
         }

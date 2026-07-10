@@ -18,8 +18,14 @@ namespace Server
         private Panel khungNoiDungChinh = null!;
         private DashboardView manHinhDashboard = null!;
         private BedManagementView manHinhGiuong = null!;
+        private AlertManagementView manHinhCanhBao = null!;
+        private DeviceManagementView manHinhThietBi = null!;
+        private SystemLogView manHinhNhatKy = null!;
         private Button nutDashboard = null!;
         private Button nutGiuongBenh = null!;
+        private Button nutCanhBao = null!;
+        private Button nutThietBi = null!;
+        private Button nutNhatKy = null!;
         private readonly Dictionary<string, BedCardView> danhSachGiuong = new Dictionary<string, BedCardView>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, BedData> duLieuGiuongHienTai = new Dictionary<string, BedData>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, Label> nhanThongKe = new Dictionary<string, Label>(StringComparer.OrdinalIgnoreCase);
@@ -33,10 +39,15 @@ namespace Server
         private int alertCounter;
         private ApiServer? apiServer;
         private Process? cloudflaredProcess;
+        private readonly MySqlHistoryRepository historyRepository = new MySqlHistoryRepository();
+        private readonly FcmPushService fcmPushService;
+        private readonly Dictionary<string, DateTime> lanLuuSinhTonGanNhat = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+        private int chuKyLuuSinhTonGiay = 10;
 
         public Form1()
         {
             InitializeComponent();
+            fcmPushService = new FcmPushService(HienThiTrangThaiApi);
 
             boNhanDuLieu = new BedDataReceiver(CongNhanDuLieu);
             boNhanDuLieu.DataReceived += XuLyDuLieuMoi;
@@ -95,8 +106,15 @@ namespace Server
 
             manHinhDashboard = new DashboardView();
             manHinhGiuong = new BedManagementView();
+            manHinhGiuong.SaveIntervalRequested += (s, e) => HienThiCauHinhChuKyLuuSql();
+            manHinhCanhBao = new AlertManagementView();
+            manHinhThietBi = new DeviceManagementView();
+            manHinhNhatKy = new SystemLogView();
             khungNoiDungChinh.Controls.Add(manHinhDashboard);
             khungNoiDungChinh.Controls.Add(manHinhGiuong);
+            khungNoiDungChinh.Controls.Add(manHinhCanhBao);
+            khungNoiDungChinh.Controls.Add(manHinhThietBi);
+            khungNoiDungChinh.Controls.Add(manHinhNhatKy);
 
             lblTrangThaiKetNoi = new Label();
 
@@ -129,22 +147,22 @@ namespace Server
             sidebar.Controls.Add(nutGiuongBenh);
             y += 48;
 
-            string[] mucTinh =
-            {
-                "⚠  Cảnh báo    3",
-                "○  Bệnh nhân",
-                "▣  Thiết bị",
-                "▥  Báo cáo",
-                "⚙  Cài đặt",
-                "▤  Nhật ký"
-            };
+            nutCanhBao = TaoNutDieuHuong("⚠  Cảnh báo", y, () => ChuyenTab("Cảnh báo"));
+            sidebar.Controls.Add(nutCanhBao);
+            y += 48;
+            sidebar.Controls.Add(TaoNutDieuHuong("○  Bệnh nhân", y, null));
+            y += 48;
 
-            foreach (string muc in mucTinh)
-            {
-                Button item = TaoNutDieuHuong(muc, y, null);
-                sidebar.Controls.Add(item);
-                y += 48;
-            }
+            nutThietBi = TaoNutDieuHuong("▣  Thiết bị", y, () => ChuyenTab("Thiết bị"));
+            sidebar.Controls.Add(nutThietBi);
+            y += 48;
+
+            sidebar.Controls.Add(TaoNutDieuHuong("▥  Báo cáo", y, null));
+            y += 48;
+            sidebar.Controls.Add(TaoNutDieuHuong("⚙  Cài đặt", y, null));
+            y += 48;
+            nutNhatKy = TaoNutDieuHuong("▤  Nhật ký", y, () => ChuyenTab("Nhật ký"));
+            sidebar.Controls.Add(nutNhatKy);
 
             Panel admin = new Panel();
             admin.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
@@ -200,22 +218,58 @@ namespace Server
         private void ChuyenTab(string tab)
         {
             bool laDashboard = tab == "Dashboard";
-            manHinhDashboard.Visible = laDashboard;
-            manHinhGiuong.Visible = !laDashboard;
-            manHinhDashboard.SendToBack();
-            manHinhGiuong.SendToBack();
+            bool laGiuongBenh = tab == "Giường bệnh";
+            bool laCanhBao = tab == "Cảnh báo";
+            bool laThietBi = tab == "Thiết bị";
+            bool laNhatKy = tab == "Nhật ký";
+
+            Control? manHinhDangChon = null;
+            khungNoiDungChinh.SuspendLayout();
+            manHinhDashboard.Visible = false;
+            manHinhGiuong.Visible = false;
+            manHinhCanhBao.Visible = false;
+            manHinhThietBi.Visible = false;
+            manHinhNhatKy.Visible = false;
 
             if (laDashboard)
             {
-                manHinhDashboard.BringToFront();
+                manHinhDashboard.UpdateBeds(duLieuGiuongHienTai.Values);
+                manHinhDangChon = manHinhDashboard;
+            }
+            else if (laGiuongBenh)
+            {
+                manHinhGiuong.RefreshView();
+                manHinhDangChon = manHinhGiuong;
+            }
+            else if (laCanhBao)
+            {
+                manHinhDangChon = manHinhCanhBao;
+                _ = manHinhCanhBao.RefreshFromDatabaseAsync();
+            }
+            else if (laThietBi)
+            {
+                manHinhDangChon = manHinhThietBi;
+                manHinhThietBi.RefreshView();
             }
             else
             {
-                manHinhGiuong.BringToFront();
+                manHinhDangChon = manHinhNhatKy;
             }
 
+            if (manHinhDangChon != null)
+            {
+                khungNoiDungChinh.Controls.SetChildIndex(manHinhDangChon, 0);
+                manHinhDangChon.Visible = true;
+                manHinhDangChon.BringToFront();
+                manHinhDangChon.Invalidate(true);
+            }
+
+            khungNoiDungChinh.ResumeLayout(true);
             CapNhatTrangThaiNutDieuHuong(nutDashboard, laDashboard);
-            CapNhatTrangThaiNutDieuHuong(nutGiuongBenh, !laDashboard);
+            CapNhatTrangThaiNutDieuHuong(nutGiuongBenh, laGiuongBenh);
+            CapNhatTrangThaiNutDieuHuong(nutCanhBao, laCanhBao);
+            CapNhatTrangThaiNutDieuHuong(nutThietBi, laThietBi);
+            CapNhatTrangThaiNutDieuHuong(nutNhatKy, laNhatKy);
         }
 
         private void CapNhatTrangThaiNutDieuHuong(Button nut, bool dangChon)
@@ -521,7 +575,7 @@ namespace Server
 
         private void KhoiDongApiServer()
         {
-            apiServer = new ApiServer(8080, LayDanhSachGiuongApi, LayDanhSachCanhBaoApi, XacNhanCanhBaoApi, HienThiTrangThaiApi);
+            apiServer = new ApiServer(8080, LayDanhSachGiuongApi, LayDanhSachCanhBaoApi, XacNhanCanhBaoApi, DangKyMobileToken, HienThiTrangThaiApi);
             apiServer.Start();
         }
 
@@ -553,6 +607,12 @@ namespace Server
             }
         }
 
+        private void DangKyMobileToken(string token)
+        {
+            fcmPushService.RegisterToken(token);
+            HienThiTrangThaiApi($"Đã đăng ký FCM token từ app Android ({fcmPushService.TokenCount} thiết bị).");
+        }
+
         private void CapNhatGiuongApi(BedData duLieu)
         {
             lock (apiDataLock)
@@ -563,10 +623,11 @@ namespace Server
 
         private AlertData ThemCanhBaoApi(BedData duLieu, string noiDung, DateTime thoiGianCanhBao)
         {
+            AlertData alert;
             lock (apiDataLock)
             {
                 alertCounter++;
-                AlertData alert = new AlertData(
+                alert = new AlertData(
                     "alert-" + alertCounter.ToString("000"),
                     duLieu.MaGiuong,
                     duLieu.Phong,
@@ -579,8 +640,10 @@ namespace Server
                     thoiGianCanhBao);
 
                 apiAlerts.Add(alert);
-                return alert;
             }
+
+            _ = fcmPushService.SendAlertAsync(alert);
+            return alert;
         }
 
         private void HienThiTrangThaiApi(string thongBao)
@@ -761,7 +824,9 @@ namespace Server
                 return;
             }
 
-            ThemHoacCapNhatGiuong(duLieu.WithStatus(TinhTrangThai(duLieu)));
+            BedData duLieuCoTrangThai = duLieu.WithStatus(TinhTrangThai(duLieu));
+            LuuSinhTonNeuDenChuKy(duLieuCoTrangThai);
+            ThemHoacCapNhatGiuong(duLieuCoTrangThai);
         }
 
         private void HienThiLoiNhanDuLieu(object? sender, string loi)
@@ -995,15 +1060,16 @@ namespace Server
 
         private void ThemCanhBao(BedData duLieu, string noiDung)
         {
+            DateTime thoiGianCanhBao = DateTime.Now;
+            ThemCanhBaoApi(duLieu, noiDung, thoiGianCanhBao);
+            _ = LuuCanhBaoVaoMySqlAsync(duLieu, noiDung, thoiGianCanhBao);
+
             if (khungDanhSachCanhBao == null || khungDanhSachCanhBao.IsDisposed)
             {
-                ThemCanhBaoApi(duLieu, noiDung, DateTime.Now);
                 return;
             }
 
             Color mau = LayMauTrangThai(duLieu.TrangThai);
-            DateTime thoiGianCanhBao = DateTime.Now;
-            ThemCanhBaoApi(duLieu, noiDung, thoiGianCanhBao);
 
             Panel item = new Panel();
             item.Width = 300;
@@ -1113,6 +1179,131 @@ namespace Server
             nhanThongKe["Nguy cấp"].Text = duLieu.Count(x => x.TrangThai == "NGUY CẤP").ToString();
             nhanThongKe["Cảnh báo"].Text = duLieu.Count(x => x.TrangThai == "CẢNH BÁO").ToString();
             nhanThongKe["Ngoại tuyến"].Text = duLieu.Count(x => x.TrangThai == "NGOẠI TUYẾN").ToString();
+        }
+
+        private async Task LuuSinhTonVaoMySqlAsync(BedData duLieu)
+        {
+            try
+            {
+                await historyRepository.SaveVitalSampleAsync(duLieu);
+            }
+            catch (Exception ex)
+            {
+                HienThiLoiNhanDuLieu(this, "Không lưu được lịch sử MySQL: " + ex.Message);
+            }
+        }
+
+        private void LuuSinhTonNeuDenChuKy(BedData duLieu)
+        {
+            DateTime bayGio = DateTime.Now;
+            if (lanLuuSinhTonGanNhat.TryGetValue(duLieu.MaGiuong, out DateTime lanCu)
+                && (bayGio - lanCu).TotalSeconds < chuKyLuuSinhTonGiay)
+            {
+                return;
+            }
+
+            lanLuuSinhTonGanNhat[duLieu.MaGiuong] = bayGio;
+            _ = LuuSinhTonVaoMySqlAsync(duLieu);
+        }
+
+        private void HienThiCauHinhChuKyLuuSql()
+        {
+            using Form dialog = new Form();
+            dialog.Text = "Cấu hình lưu MySQL";
+            dialog.StartPosition = FormStartPosition.CenterParent;
+            dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
+            dialog.MinimizeBox = false;
+            dialog.MaximizeBox = false;
+            dialog.ClientSize = new Size(360, 168);
+            dialog.BackColor = Color.White;
+
+            Label title = new Label
+            {
+                Text = "Chu kỳ lưu chỉ số sinh tồn vào MySQL",
+                Location = new Point(18, 18),
+                Size = new Size(320, 24),
+                Font = new Font("Segoe UI", 10, FontStyle.Bold),
+                ForeColor = Color.FromArgb(18, 43, 73)
+            };
+            dialog.Controls.Add(title);
+
+            Label note = new Label
+            {
+                Text = "Giao diện và cảnh báo vẫn cập nhật thời gian thực.",
+                Location = new Point(18, 46),
+                Size = new Size(320, 22),
+                Font = new Font("Segoe UI", 8),
+                ForeColor = Color.FromArgb(95, 110, 130)
+            };
+            dialog.Controls.Add(note);
+
+            NumericUpDown input = new NumericUpDown
+            {
+                Location = new Point(18, 82),
+                Size = new Size(110, 28),
+                Minimum = 1,
+                Maximum = 3600,
+                Value = chuKyLuuSinhTonGiay,
+                Font = new Font("Segoe UI", 10)
+            };
+            dialog.Controls.Add(input);
+
+            Label unit = new Label
+            {
+                Text = "giây / lần / giường",
+                Location = new Point(138, 84),
+                Size = new Size(180, 24),
+                Font = new Font("Segoe UI", 9),
+                ForeColor = Color.FromArgb(18, 43, 73)
+            };
+            dialog.Controls.Add(unit);
+
+            Button ok = new Button
+            {
+                Text = "Lưu",
+                DialogResult = DialogResult.OK,
+                Location = new Point(178, 124),
+                Size = new Size(76, 30),
+                BackColor = Color.FromArgb(0, 99, 255),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat
+            };
+            dialog.Controls.Add(ok);
+
+            Button cancel = new Button
+            {
+                Text = "Hủy",
+                DialogResult = DialogResult.Cancel,
+                Location = new Point(264, 124),
+                Size = new Size(76, 30),
+                FlatStyle = FlatStyle.Flat
+            };
+            dialog.Controls.Add(cancel);
+
+            dialog.AcceptButton = ok;
+            dialog.CancelButton = cancel;
+
+            if (dialog.ShowDialog(this) == DialogResult.OK)
+            {
+                chuKyLuuSinhTonGiay = (int)input.Value;
+                manHinhGiuong.SetSaveInterval(chuKyLuuSinhTonGiay);
+            }
+        }
+
+        private async Task LuuCanhBaoVaoMySqlAsync(BedData duLieu, string noiDung, DateTime thoiGianCanhBao)
+        {
+            try
+            {
+                await historyRepository.SaveAlertAsync(duLieu, noiDung, thoiGianCanhBao);
+                if (manHinhCanhBao != null && !manHinhCanhBao.IsDisposed)
+                {
+                    await manHinhCanhBao.RefreshFromDatabaseAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                HienThiLoiNhanDuLieu(this, "Không lưu được cảnh báo MySQL: " + ex.Message);
+            }
         }
 
         private void ApDungBoLoc(string tuKhoa)

@@ -20,11 +20,14 @@ namespace Server
         private Label lblQuickConnection = null!;
         private Label lblQuickUpdated = null!;
         private FlowLayoutPanel quickAlerts = null!;
+        private Button btnSaveInterval = null!;
         private readonly Dictionary<string, BedData> beds = new Dictionary<string, BedData>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, BedCardControl> cards = new Dictionary<string, BedCardControl>(StringComparer.OrdinalIgnoreCase);
 
         private string selectedRoom = "Tất cả";
         private string selectedStatus = "Tất cả";
+
+        public event EventHandler? SaveIntervalRequested;
 
         public BedManagementView()
         {
@@ -81,6 +84,17 @@ namespace Server
             return beds.Values.ToList();
         }
 
+        public void RefreshView()
+        {
+            RenderRoomFilters();
+            ApplyFilters();
+        }
+
+        public void SetSaveInterval(int seconds)
+        {
+            btnSaveInterval.Text = $"⚙  Lưu SQL: {seconds}s";
+        }
+
         public void MarkOffline(BedData data)
         {
             UpsertBed(data.WithStatus("NGOẠI TUYẾN"));
@@ -95,7 +109,7 @@ namespace Server
                 RowCount = 1
             };
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 278));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 440));
 
             TableLayoutPanel titleBlock = new TableLayoutPanel
             {
@@ -128,7 +142,11 @@ namespace Server
             Button refresh = MakeButton("⟳  Làm mới", Color.White, Color.FromArgb(18, 62, 112));
             refresh.Width = 120;
             refresh.Click += (s, e) => ApplyFilters();
+            btnSaveInterval = MakeButton("⚙  Lưu SQL: 10s", Color.White, Color.FromArgb(18, 62, 112));
+            btnSaveInterval.Width = 142;
+            btnSaveInterval.Click += (s, e) => SaveIntervalRequested?.Invoke(this, EventArgs.Empty);
             actions.Controls.Add(refresh);
+            actions.Controls.Add(btnSaveInterval);
             actions.Controls.Add(add);
             header.Controls.Add(actions, 1, 0);
 
