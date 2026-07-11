@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: oklch(97% 0.006 250); font-family: 'IBM Plex Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-thumb { background: oklch(85% 0.01 250); border-radius: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  a { color: oklch(56% 0.19 255); text-decoration: none; }
+  a:hover { color: oklch(48% 0.2 255); text-decoration: underline; }
+  input::placeholder { color: oklch(65% 0.015 250); }
+  input:focus, select:focus { outline: none; }
+</style>
+</helmet>
+
+<div style="display:flex; min-height:100vh; width:100%; background:oklch(97% 0.006 250); color:oklch(28% 0.03 255);">
+
+  <!-- SIDEBAR -->
+  <aside style="width:{{ sidebarWidth }}px; flex:0 0 auto; background:oklch(23% 0.05 255); display:flex; flex-direction:column; padding:18px 12px; gap:2px; position:sticky; top:0; height:100vh; overflow-y:auto; transition:width .18s ease;">
+    <div style="display:flex; align-items:center; gap:10px; padding:6px 8px 22px 8px;">
+      <div style="width:34px; height:34px; flex:0 0 auto; border-radius:9px; background:oklch(56% 0.19 255); display:flex; align-items:center; justify-content:center;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="8" rx="1.5"></rect><path d="M3 11v-2a2 2 0 0 1 2-2h5"></path><circle cx="7.5" cy="8.5" r="1"></circle><path d="M3 19v1.5M21 19v1.5"></path></svg>
+      </div>
+      <sc-if value="{{ !isCompact }}" hint-placeholder-val="{{ true }}">
+        <div style="line-height:1.25;">
+          <div style="font-size:13px; font-weight:700; color:white;">HIS Server</div>
+          <div style="font-size:11px; color:oklch(75% 0.03 255);">Console</div>
+        </div>
+      </sc-if>
+    </div>
+
+    <button onClick="{{ setTabDashboard }}" style="{{ navBtnStyleDashboard }}" style-hover="{{ navBtnHoverStyle }}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg>
+      <sc-if value="{{ !isCompact }}" hint-placeholder-val="{{ true }}"><span>Dashboard</span></sc-if>
+    </button>
+
+    <button onClick="{{ setTabBeds }}" style="{{ navBtnStyleBeds }}" style-hover="{{ navBtnHoverStyle }}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;"><path d="M2 18v-6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6"></path><path d="M2 18v2M22 18v2"></path><path d="M2 12V9a2 2 0 0 1 2-2h6v5"></path><circle cx="7" cy="8.5" r="1.2"></circle></svg>
+      <sc-if value="{{ !isCompact }}" hint-placeholder-val="{{ true }}"><span>Giường bệnh</span></sc-if>
+    </button>
+
+    <button onClick="{{ setTabAlerts }}" style="{{ navBtnStyleAlerts }}" style-hover="{{ navBtnHoverStyle }}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;"><path d="M12 3 2 20h20L12 3Z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg>
+      <sc-if value="{{ !isCompact }}" hint-placeholder-val="{{ true }}"><span>Cảnh báo</span></sc-if>
+      <sc-if value="{{ hasCriticalAlerts }}" hint-placeholder-val="{{ false }}">
+        <span style="margin-left:auto; background:oklch(58% 0.21 25); color:white; font-size:10px; font-weight:700; border-radius:10px; padding:1px 6px; font-family:'IBM Plex Mono',monospace;">{{ criticalAlertCount }}</span>
+      </sc-if>
+    </button>
+
+    <button style="{{ navBtnStyleDisabled }}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"></path></svg>
+      <sc-if value="{{ !isCompact }}" hint-placeholder-val="{{ true }}"><span>Bệnh nhân</span></sc-if>
+    </button>
+
+    <button onClick="{{ setTabDevices }}" style="{{ navBtnStyleDevices }}" style-hover="{{ navBtnHoverStyle }}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;"><rect x="6" y="6" width="12" height="12" rx="2"></rect><rect x="10" y="10" width="4" height="4"></rect><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"></path></svg>
+      <sc-if value="{{ !isCompact }}" hint-placeholder-val="{{ true }}"><span>Thiết bị</span></sc-if>
+    </button>
+
+    <button style="{{ navBtnStyleDisabled }}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;"><path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"></path><path d="M9 12h6M9 16h6M9 8h3"></path></svg>
+      <sc-if value="{{ !isCompact }}" hint-placeholder-val="{{ true }}"><span>Báo cáo</span></sc-if>
+    </button>
+
+    <button style="{{ navBtnStyleDisabled }}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg>
+      <sc-if value="{{ !isCompact }}" hint-placeholder-val="{{ true }}"><span>Cài đặt</span></sc-if>
+    </button>
+
+    <button onClick="{{ setTabLogs }}" style="{{ navBtnStyleLogs }}" style-hover="{{ navBtnHoverStyle }}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;"><path d="M8 6h13M8 12h13M8 18h13"></path><circle cx="3.5" cy="6" r="1"></circle><circle cx="3.5" cy="12" r="1"></circle><circle cx="3.5" cy="18" r="1"></circle></svg>
+      <sc-if value="{{ !isCompact }}" hint-placeholder-val="{{ true }}"><span>Nhật ký</span></sc-if>
+    </button>
+
+    <div style="margin-top:auto; display:flex; align-items:center; gap:9px; background:oklch(30% 0.06 255); border-radius:10px; padding:8px; margin-top:12px;">
+      <div style="width:28px; height:28px; flex:0 0 auto; border-radius:8px; background:oklch(52% 0.1 255); color:white; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center;">SA</div>
+      <sc-if value="{{ !isCompact }}" hint-placeholder-val="{{ true }}">
+        <div style="line-height:1.25; overflow:hidden;">
+          <div style="font-size:12px; font-weight:600; color:white; white-space:nowrap;">admin</div>
+          <div style="font-size:10.5px; color:oklch(72% 0.03 255); white-space:nowrap;">Quản trị viên</div>
+        </div>
+      </sc-if>
+    </div>
+  </aside>
+
+  <!-- MAIN COLUMN -->
+  <div style="flex:1 1 auto; min-width:0; display:flex; flex-direction:column;">
+
+    <!-- HEADER -->
+    <header style="background:oklch(99% 0.002 250); border-bottom:1px solid oklch(90% 0.01 250); padding:18px 28px; display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap;">
+      <div>
+        <div style="font-size:20px; font-weight:700; letter-spacing:0.2px; color:oklch(24% 0.03 255);">{{ pageTitle }}</div>
+        <div style="font-size:13px; color:oklch(52% 0.02 250); margin-top:2px;">{{ pageSubtitle }}</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:7px; background:oklch(94% 0.05 155); border:1px solid oklch(85% 0.08 155); border-radius:20px; padding:7px 14px;">
+          <span style="width:7px; height:7px; border-radius:50%; background:oklch(62% 0.14 155); flex:0 0 auto;"></span>
+          <span style="font-size:12.5px; font-weight:600; color:oklch(38% 0.11 155);">Server đang chạy · API 8080</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <div style="flex:1 1 auto; padding:24px 28px 40px 28px; display:flex; flex-direction:column; gap:20px; min-width:0;">
+
+      <!-- ================= DASHBOARD ================= -->
+      <sc-if value="{{ isDashboard }}" hint-placeholder-val="{{ true }}">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:16px;">
+          <div style="background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:14px; padding:18px; display:flex; align-items:center; gap:14px;">
+            <div style="width:46px; height:46px; border-radius:11px; background:oklch(94% 0.03 255); color:oklch(56% 0.19 255); display:flex; align-items:center; justify-content:center; flex:0 0 auto;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18v-6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6"></path><path d="M2 18v2M22 18v2"></path><path d="M2 12V9a2 2 0 0 1 2-2h6v5"></path></svg>
+            </div>
+            <div><div style="font-family:'IBM Plex Mono',monospace; font-size:26px; font-weight:600; color:oklch(24% 0.03 255); line-height:1;">{{ totalBeds }}</div><div style="font-size:12px; font-weight:600; color:oklch(52% 0.02 250); margin-top:4px; text-transform:uppercase; letter-spacing:0.4px;">Giường</div></div>
+          </div>
+          <div style="background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:14px; padding:18px; display:flex; align-items:center; gap:14px;">
+            <div style="width:46px; height:46px; border-radius:11px; background:oklch(95% 0.06 70); color:oklch(58% 0.15 70); display:flex; align-items:center; justify-content:center; flex:0 0 auto;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3Z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg>
+            </div>
+            <div><div style="font-family:'IBM Plex Mono',monospace; font-size:26px; font-weight:600; color:oklch(24% 0.03 255); line-height:1;">{{ warningCount }}</div><div style="font-size:12px; font-weight:600; color:oklch(52% 0.02 250); margin-top:4px; text-transform:uppercase; letter-spacing:0.4px;">Cảnh báo</div></div>
+          </div>
+          <div style="background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:14px; padding:18px; display:flex; align-items:center; gap:14px;">
+            <div style="width:46px; height:46px; border-radius:11px; background:oklch(94% 0.06 25); color:oklch(58% 0.21 25); display:flex; align-items:center; justify-content:center; flex:0 0 auto;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 11 19l8.5-8.5"></path><path d="M9.5 3h5l1 3.5-3.5 2-3.5-2 1-3.5Z"></path></svg>
+            </div>
+            <div><div style="font-family:'IBM Plex Mono',monospace; font-size:26px; font-weight:600; color:oklch(24% 0.03 255); line-height:1;">{{ criticalCount }}</div><div style="font-size:12px; font-weight:600; color:oklch(52% 0.02 250); margin-top:4px; text-transform:uppercase; letter-spacing:0.4px;">Nguy cấp</div></div>
+          </div>
+          <div style="background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:14px; padding:18px; display:flex; align-items:center; gap:14px;">
+            <div style="width:46px; height:46px; border-radius:11px; background:oklch(93% 0.005 255); color:oklch(55% 0.01 255); display:flex; align-items:center; justify-content:center; flex:0 0 auto;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a12 12 0 0 1 16 0"></path><path d="M2 2l20 20"></path><path d="M9.5 15.5a5 5 0 0 1 5 0"></path><path d="M12 19h.01"></path></svg>
+            </div>
+            <div><div style="font-family:'IBM Plex Mono',monospace; font-size:26px; font-weight:600; color:oklch(24% 0.03 255); line-height:1;">{{ offlineCount }}</div><div style="font-size:12px; font-weight:600; color:oklch(52% 0.02 250); margin-top:4px; text-transform:uppercase; letter-spacing:0.4px;">Ngoại tuyến</div></div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:16px; flex-wrap:wrap;">
+          <div style="flex:1 1 420px; background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:14px; padding:20px;">
+            <div style="font-size:14.5px; font-weight:700; color:oklch(24% 0.03 255); margin-bottom:14px;">Cảnh báo mới nhất</div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <sc-for list="{{ dashboardAlerts }}" as="row" hint-placeholder-count="3">
+                <div style="display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:10px; background:{{ row.softBg }};">
+                  <span style="width:8px; height:8px; border-radius:50%; background:{{ row.color }}; flex:0 0 auto;"></span>
+                  <div style="min-width:0; flex:1 1 auto;">
+                    <div style="font-size:13px; font-weight:600; color:{{ row.color }};">{{ row.status }} · {{ row.bedId }}</div>
+                    <div style="font-size:12.5px; color:oklch(50% 0.02 250); margin-top:1px;">{{ row.message }}</div>
+                  </div>
+                </div>
+              </sc-for>
+              <sc-if value="{{ noDashboardAlerts }}" hint-placeholder-val="{{ false }}">
+                <div style="font-size:13px; color:oklch(60% 0.015 250); padding:8px 0;">Chưa có cảnh báo mới</div>
+              </sc-if>
+            </div>
+          </div>
+          <div style="flex:1 1 320px; background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:14px; padding:20px;">
+            <div style="font-size:14.5px; font-weight:700; color:oklch(24% 0.03 255); margin-bottom:14px;">Tóm tắt theo phòng</div>
+            <div style="display:flex; flex-direction:column; gap:2px;">
+              <sc-for list="{{ roomSummary }}" as="room" hint-placeholder-count="2">
+                <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 4px; border-bottom:1px solid oklch(94% 0.006 250);">
+                  <span style="font-size:13.5px; font-weight:600; color:oklch(28% 0.03 255);">{{ room.name }}</span>
+                  <span style="font-family:'IBM Plex Mono',monospace; font-size:13px; color:oklch(52% 0.02 250);">{{ room.count }} giường</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- ================= BEDS ================= -->
+      <sc-if value="{{ isBeds }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+          <div style="position:relative; flex:1 1 260px; max-width:360px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="oklch(60% 0.02 250)" stroke-width="2" stroke-linecap="round" style="position:absolute; left:12px; top:50%; transform:translateY(-50%);"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
+            <input value="{{ bedSearch }}" onChange="{{ onBedSearch }}" placeholder="Tìm theo mã giường, phòng..." style="width:100%; height:38px; border-radius:9px; border:1px solid oklch(88% 0.01 250); padding:0 12px 0 36px; font-size:13.5px; font-family:inherit; background:oklch(99% 0.002 250); color:oklch(24% 0.03 255);"/>
+          </div>
+          <button onClick="{{ onRefresh }}" style="height:38px; padding:0 16px; border-radius:9px; border:1px solid oklch(88% 0.01 250); background:oklch(99% 0.002 250); color:oklch(30% 0.05 255); font-size:13px; font-weight:600; display:flex; align-items:center; gap:7px; cursor:pointer;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"></path><path d="M21 4v5h-5"></path></svg>
+            Làm mới
+          </button>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <sc-for list="{{ bedRoomChips }}" as="chip" hint-placeholder-count="3">
+            <button onClick="{{ chip.onClick }}" style="{{ chip.style }}">{{ chip.label }}</button>
+          </sc-for>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:-8px;">
+          <sc-for list="{{ bedStatusChips }}" as="chip" hint-placeholder-count="4">
+            <button onClick="{{ chip.onClick }}" style="{{ chip.style }}">{{ chip.label }}</button>
+          </sc-for>
+        </div>
+
+        <div style="display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap;">
+          <div style="flex:2 1 640px; min-width:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(270px,1fr)); gap:14px;">
+            <sc-for list="{{ filteredBeds }}" as="bed" hint-placeholder-count="4">
+              <div onClick="{{ bed.onSelect }}" style="background:oklch(99% 0.002 250); border:1px solid {{ bed.selected }}; border-radius:14px; overflow:hidden; cursor:pointer; box-shadow:{{ bed.shadow }};">
+                <div style="height:4px; background:{{ bed.color }};"></div>
+                <div style="padding:14px 16px;">
+                  <div style="display:flex; align-items:center; gap:10px;">
+                    <div style="width:36px; height:36px; border-radius:9px; background:oklch(94% 0.03 255); color:oklch(56% 0.19 255); display:flex; align-items:center; justify-content:center; flex:0 0 auto;">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18v-6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6"></path><path d="M2 18v2M22 18v2"></path><path d="M2 12V9a2 2 0 0 1 2-2h6v5"></path></svg>
+                    </div>
+                    <div style="flex:1 1 auto; min-width:0;">
+                      <div style="font-size:14px; font-weight:700; color:oklch(24% 0.03 255);">{{ bed.id }}</div>
+                      <div style="font-size:12px; color:oklch(52% 0.02 250);">{{ bed.room }}</div>
+                    </div>
+                    <div style="font-size:10.5px; font-weight:700; padding:4px 8px; border-radius:6px; background:{{ bed.softBg }}; color:{{ bed.color }}; white-space:nowrap;">{{ bed.status }}</div>
+                  </div>
+                  <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:12px;">
+                    <div style="background:oklch(97% 0.006 250); border-radius:8px; padding:7px 4px; text-align:center;">
+                      <div style="font-size:9.5px; color:oklch(52% 0.02 250); font-weight:600;">SpO₂</div>
+                      <div style="font-family:'IBM Plex Mono',monospace; font-size:14px; font-weight:600; color:{{ bed.spo2Color }};">{{ bed.spo2Text }}</div>
+                    </div>
+                    <div style="background:oklch(97% 0.006 250); border-radius:8px; padding:7px 4px; text-align:center;">
+                      <div style="font-size:9.5px; color:oklch(52% 0.02 250); font-weight:600;">Tim</div>
+                      <div style="font-family:'IBM Plex Mono',monospace; font-size:14px; font-weight:600; color:{{ bed.hrColor }};">{{ bed.hrText }}</div>
+                    </div>
+                    <div style="background:oklch(97% 0.006 250); border-radius:8px; padding:7px 4px; text-align:center;">
+                      <div style="font-size:9.5px; color:oklch(52% 0.02 250); font-weight:600;">Nhiệt độ</div>
+                      <div style="font-family:'IBM Plex Mono',monospace; font-size:14px; font-weight:600; color:{{ bed.tempColor }};">{{ bed.tempText }}</div>
+                    </div>
+                    <div style="background:oklch(97% 0.006 250); border-radius:8px; padding:7px 4px; text-align:center;">
+                      <div style="font-size:9.5px; color:oklch(52% 0.02 250); font-weight:600;">Giọt</div>
+                      <div style="font-family:'IBM Plex Mono',monospace; font-size:14px; font-weight:600; color:oklch(28% 0.03 255);">{{ bed.dripText }}</div>
+                    </div>
+                  </div>
+                  <div style="display:flex; align-items:center; justify-content:space-between; margin-top:10px;">
+                    <span style="font-size:11.5px; color:{{ bed.connColor }}; font-weight:600;">● {{ bed.connText }}</span>
+                    <span style="font-size:11px; color:oklch(58% 0.015 250); font-family:'IBM Plex Mono',monospace;">{{ bed.updated }}</span>
+                  </div>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="flex:1 1 300px; min-width:280px; background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:14px; padding:18px;">
+            <div style="font-size:12.5px; font-weight:700; color:oklch(52% 0.02 250); letter-spacing:0.4px; text-transform:uppercase; margin-bottom:12px;">Thông tin nhanh</div>
+            <div style="display:flex; align-items:center; gap:12px; padding-bottom:14px; border-bottom:1px solid oklch(94% 0.006 250);">
+              <div style="width:42px; height:42px; border-radius:10px; background:oklch(94% 0.03 255); color:oklch(56% 0.19 255); display:flex; align-items:center; justify-content:center; flex:0 0 auto;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18v-6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6"></path><path d="M2 18v2M22 18v2"></path></svg>
+              </div>
+              <div><div style="font-size:15px; font-weight:700; color:oklch(24% 0.03 255);">{{ quickBed.id }}</div><div style="font-size:12px; color:oklch(52% 0.02 250);">{{ quickBed.room }}</div></div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:9px; padding:14px 0; border-bottom:1px solid oklch(94% 0.006 250);">
+              <div style="display:flex; justify-content:space-between; font-size:12.5px;"><span style="color:oklch(52% 0.02 250);">Mã thiết bị</span><span style="font-weight:600; font-family:'IBM Plex Mono',monospace;">{{ quickBed.device }}</span></div>
+              <div style="display:flex; justify-content:space-between; font-size:12.5px;"><span style="color:oklch(52% 0.02 250);">Trạng thái sử dụng</span><span style="font-weight:600; color:{{ quickBed.usageColor }};">{{ quickBed.usage }}</span></div>
+              <div style="display:flex; justify-content:space-between; font-size:12.5px;"><span style="color:oklch(52% 0.02 250);">Kết nối</span><span style="font-weight:600; color:{{ quickBed.connColor }};">{{ quickBed.connText }}</span></div>
+              <div style="display:flex; justify-content:space-between; font-size:12.5px;"><span style="color:oklch(52% 0.02 250);">Cập nhật</span><span style="font-weight:600; font-family:'IBM Plex Mono',monospace;">{{ quickBed.updatedFull }}</span></div>
+            </div>
+            <div style="padding-top:14px;">
+              <div style="font-size:11.5px; font-weight:700; color:oklch(52% 0.02 250); text-transform:uppercase; letter-spacing:0.3px; margin-bottom:8px;">Cảnh báo hiện tại</div>
+              <div style="display:flex; flex-direction:column; gap:7px;">
+                <sc-for list="{{ quickBed.alerts }}" as="a" hint-placeholder-count="1">
+                  <div style="font-size:12.5px; color:oklch(58% 0.21 25); background:oklch(97% 0.03 25); border-radius:7px; padding:7px 9px;">{{ a }}</div>
+                </sc-for>
+                <sc-if value="{{ quickBed.noAlerts }}" hint-placeholder-val="{{ true }}">
+                  <div style="font-size:12.5px; color:oklch(60% 0.015 250);">Không có cảnh báo hiện tại</div>
+                </sc-if>
+              </div>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- ================= ALERTS ================= -->
+      <sc-if value="{{ isAlerts }}" hint-placeholder-val="{{ false }}">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px,1fr)); gap:14px;">
+          <div style="background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:12px; padding:14px 16px;"><div style="font-size:11.5px; font-weight:600; color:oklch(52% 0.02 250);">TỔNG CẢNH BÁO</div><div style="font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:600; color:oklch(58% 0.21 25); margin-top:4px;">{{ alertTotal }}</div></div>
+          <div style="background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:12px; padding:14px 16px;"><div style="font-size:11.5px; font-weight:600; color:oklch(52% 0.02 250);">NGUY CẤP</div><div style="font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:600; color:oklch(58% 0.21 25); margin-top:4px;">{{ alertCritical }}</div></div>
+          <div style="background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:12px; padding:14px 16px;"><div style="font-size:11.5px; font-weight:600; color:oklch(52% 0.02 250);">CẢNH BÁO</div><div style="font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:600; color:oklch(58% 0.15 70); margin-top:4px;">{{ alertWarning }}</div></div>
+          <div style="background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:12px; padding:14px 16px;"><div style="font-size:11.5px; font-weight:600; color:oklch(52% 0.02 250);">ĐÃ XÁC NHẬN</div><div style="font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:600; color:oklch(62% 0.14 155); margin-top:4px;">{{ alertAck }}</div></div>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <div style="position:relative; flex:1 1 280px; max-width:420px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="oklch(60% 0.02 250)" stroke-width="2" stroke-linecap="round" style="position:absolute; left:12px; top:50%; transform:translateY(-50%);"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
+            <input value="{{ alertSearch }}" onChange="{{ onAlertSearch }}" placeholder="Tìm theo giường, phòng, loại cảnh báo..." style="width:100%; height:38px; border-radius:9px; border:1px solid oklch(88% 0.01 250); padding:0 12px 0 36px; font-size:13.5px; font-family:inherit; background:oklch(99% 0.002 250); color:oklch(24% 0.03 255);"/>
+          </div>
+          <sc-for list="{{ alertFilterChips }}" as="chip" hint-placeholder-count="5">
+            <button onClick="{{ chip.onClick }}" style="{{ chip.style }}">{{ chip.label }}</button>
+          </sc-for>
+        </div>
+
+        <div style="display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap;">
+          <div style="flex:2 1 640px; min-width:0; background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:14px; overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse; min-width:640px;">
+              <thead>
+                <tr style="background:oklch(96% 0.008 250);">
+                  <th style="text-align:left; font-size:11px; font-weight:700; color:oklch(52% 0.02 250); padding:12px 14px; text-transform:uppercase; letter-spacing:0.3px;">Mức độ</th>
+                  <th style="text-align:left; font-size:11px; font-weight:700; color:oklch(52% 0.02 250); padding:12px 14px; text-transform:uppercase; letter-spacing:0.3px;">Giường</th>
+                  <th style="text-align:left; font-size:11px; font-weight:700; color:oklch(52% 0.02 250); padding:12px 14px; text-transform:uppercase; letter-spacing:0.3px;">Nội dung</th>
+                  <th style="text-align:left; font-size:11px; font-weight:700; color:oklch(52% 0.02 250); padding:12px 14px; text-transform:uppercase; letter-spacing:0.3px;">Thời gian</th>
+                  <th style="text-align:left; font-size:11px; font-weight:700; color:oklch(52% 0.02 250); padding:12px 14px; text-transform:uppercase; letter-spacing:0.3px;">Trạng thái</th>
+                  <th style="padding:12px 14px;"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{ filteredAlerts }}" as="row" hint-placeholder-count="5">
+                  <tr onClick="{{ row.onSelect }}" style="cursor:pointer; background:{{ row.rowBg }}; border-top:1px solid oklch(94% 0.006 250);">
+                    <td style="padding:12px 14px; font-size:12px; font-weight:700; color:{{ row.color }};">{{ row.levelText }}</td>
+                    <td style="padding:12px 14px; font-size:13px; font-weight:600; color:oklch(24% 0.03 255); font-family:'IBM Plex Mono',monospace;">{{ row.bed }}</td>
+                    <td style="padding:12px 14px; font-size:13px; color:oklch(28% 0.03 255);">{{ row.message }}</td>
+                    <td style="padding:12px 14px; font-size:12px; color:oklch(52% 0.02 250); font-family:'IBM Plex Mono',monospace; white-space:nowrap;">{{ row.time }}</td>
+                    <td style="padding:12px 14px; font-size:12px; font-weight:600; color:{{ row.ackColor }};">{{ row.ackText }}</td>
+                    <td style="padding:12px 14px;"><button onClick="{{ row.onAck }}" disabled="{{ row.acknowledged }}" style="{{ row.ackBtnStyle }}">{{ row.ackBtnText }}</button></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+
+          <div style="flex:1 1 300px; min-width:280px; background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:14px; padding:18px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+              <span style="font-size:12.5px; font-weight:700; color:oklch(52% 0.02 250); letter-spacing:0.4px; text-transform:uppercase;">Chi tiết cảnh báo</span>
+              <span style="font-size:10.5px; font-weight:700; padding:4px 9px; border-radius:20px; background:{{ selAlert.softBg }}; color:{{ selAlert.color }};">{{ selAlert.levelText }}</span>
+            </div>
+            <div style="background:oklch(97% 0.006 250); border-radius:9px; padding:11px 13px; margin-bottom:12px;">
+              <div style="font-size:14px; font-weight:700; color:oklch(24% 0.03 255);">{{ selAlert.bed }}</div>
+              <div style="font-size:12px; color:oklch(52% 0.02 250); margin-top:2px;">{{ selAlert.time }}</div>
+            </div>
+            <div style="font-size:13px; color:oklch(28% 0.03 255); line-height:1.5; margin-bottom:14px;">{{ selAlert.message }}</div>
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:14px;">
+              <div style="background:oklch(97% 0.006 250); border-radius:8px; padding:7px 4px; text-align:center;"><div style="font-size:9.5px; color:oklch(52% 0.02 250); font-weight:600;">SpO₂</div><div style="font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600;">{{ selAlert.spo2 }}</div></div>
+              <div style="background:oklch(97% 0.006 250); border-radius:8px; padding:7px 4px; text-align:center;"><div style="font-size:9.5px; color:oklch(52% 0.02 250); font-weight:600;">Tim</div><div style="font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600;">{{ selAlert.hr }}</div></div>
+              <div style="background:oklch(97% 0.006 250); border-radius:8px; padding:7px 4px; text-align:center;"><div style="font-size:9.5px; color:oklch(52% 0.02 250); font-weight:600;">Nhiệt</div><div style="font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600;">{{ selAlert.temp }}</div></div>
+              <div style="background:oklch(97% 0.006 250); border-radius:8px; padding:7px 4px; text-align:center;"><div style="font-size:9.5px; color:oklch(52% 0.02 250); font-weight:600;">Giọt</div><div style="font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600;">{{ selAlert.drip }}</div></div>
+            </div>
+            <button onClick="{{ selAlert.onAck }}" disabled="{{ selAlert.acknowledged }}" style="{{ selAlert.ackBtnStyleBig }}">{{ selAlert.ackBtnTextBig }}</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- ================= DEVICES ================= -->
+      <sc-if value="{{ isDevices }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <div style="position:relative; flex:1 1 260px; max-width:360px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="oklch(60% 0.02 250)" stroke-width="2" stroke-linecap="round" style="position:absolute; left:12px; top:50%; transform:translateY(-50%);"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
+            <input value="{{ deviceSearch }}" onChange="{{ onDeviceSearch }}" placeholder="Tìm theo mã thiết bị, giường, phòng..." style="width:100%; height:38px; border-radius:9px; border:1px solid oklch(88% 0.01 250); padding:0 12px 0 36px; font-size:13.5px; font-family:inherit; background:oklch(99% 0.002 250); color:oklch(24% 0.03 255);"/>
+          </div>
+          <sc-for list="{{ deviceFilterChips }}" as="chip" hint-placeholder-count="4">
+            <button onClick="{{ chip.onClick }}" style="{{ chip.style }}">{{ chip.label }}</button>
+          </sc-for>
+        </div>
+
+        <div style="display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap;">
+          <div style="flex:2 1 640px; min-width:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:14px;">
+            <sc-for list="{{ filteredDevices }}" as="dev" hint-placeholder-count="4">
+              <div onClick="{{ dev.onSelect }}" style="background:oklch(99% 0.002 250); border:1px solid {{ dev.selected }}; border-radius:14px; padding:16px; cursor:pointer; box-shadow:{{ dev.shadow }};">
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <div style="width:38px; height:38px; border-radius:9px; background:oklch(94% 0.03 255); color:oklch(56% 0.19 255); display:flex; align-items:center; justify-content:center; flex:0 0 auto;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"></rect><rect x="10" y="10" width="4" height="4"></rect><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"></path></svg>
+                  </div>
+                  <div style="flex:1 1 auto; min-width:0;">
+                    <div style="font-size:14px; font-weight:700; color:oklch(24% 0.03 255); font-family:'IBM Plex Mono',monospace;">{{ dev.id }}</div>
+                    <div style="font-size:12px; color:oklch(52% 0.02 250);">{{ dev.assignedTo }} · {{ dev.room }}</div>
+                  </div>
+                  <div style="font-size:10px; font-weight:700; padding:4px 8px; border-radius:6px; background:{{ dev.softBg }}; color:{{ dev.color }}; white-space:nowrap;">{{ dev.status }}</div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:7px; margin-top:12px; font-size:12px;">
+                  <div style="display:flex; justify-content:space-between;"><span style="color:oklch(50% 0.02 250);">BLE</span><span style="font-weight:600;">{{ dev.ble }}</span></div>
+                  <div style="display:flex; justify-content:space-between;"><span style="color:oklch(50% 0.02 250);">Zigbee</span><span style="font-weight:600;">{{ dev.zigbee }}</span></div>
+                  <div style="display:flex; justify-content:space-between;"><span style="color:oklch(50% 0.02 250);">Pin / RSSI</span><span style="font-weight:600; font-family:'IBM Plex Mono',monospace;">{{ dev.battery }}</span></div>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="flex:1 1 300px; min-width:280px; background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:14px; padding:18px;">
+            <div style="font-size:12.5px; font-weight:700; color:oklch(52% 0.02 250); letter-spacing:0.4px; text-transform:uppercase; margin-bottom:12px;">Thông tin thiết bị</div>
+            <div style="display:flex; align-items:center; gap:12px; padding-bottom:14px; border-bottom:1px solid oklch(94% 0.006 250);">
+              <div style="width:42px; height:42px; border-radius:10px; background:oklch(94% 0.03 255); color:oklch(56% 0.19 255); display:flex; align-items:center; justify-content:center; flex:0 0 auto;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"></rect><rect x="10" y="10" width="4" height="4"></rect></svg>
+              </div>
+              <div><div style="font-size:15px; font-weight:700; color:oklch(24% 0.03 255); font-family:'IBM Plex Mono',monospace;">{{ selDevice.id }}</div><div style="font-size:12px; font-weight:600; color:{{ selDevice.color }};">● {{ selDevice.status }}</div></div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:9px; padding:14px 0;">
+              <div style="display:flex; justify-content:space-between; font-size:12.5px;"><span style="color:oklch(52% 0.02 250);">Loại</span><span style="font-weight:600;">{{ selDevice.type }}</span></div>
+              <div style="display:flex; justify-content:space-between; font-size:12.5px;"><span style="color:oklch(52% 0.02 250);">Gắn cho</span><span style="font-weight:600;">{{ selDevice.assignedTo }}</span></div>
+              <div style="display:flex; justify-content:space-between; font-size:12.5px;"><span style="color:oklch(52% 0.02 250);">Phòng</span><span style="font-weight:600;">{{ selDevice.room }}</span></div>
+              <div style="display:flex; justify-content:space-between; font-size:12.5px;"><span style="color:oklch(52% 0.02 250);">EUI64</span><span style="font-weight:600; font-family:'IBM Plex Mono',monospace; font-size:11.5px;">{{ selDevice.eui64 }}</span></div>
+              <div style="display:flex; justify-content:space-between; font-size:12.5px;"><span style="color:oklch(52% 0.02 250);">Cập nhật</span><span style="font-weight:600; font-family:'IBM Plex Mono',monospace;">{{ selDevice.updated }}</span></div>
+            </div>
+            <div style="border-top:1px solid oklch(94% 0.006 250); padding-top:14px;">
+              <div style="font-size:11.5px; font-weight:700; color:oklch(52% 0.02 250); text-transform:uppercase; letter-spacing:0.3px; margin-bottom:8px;">Mạng Zigbee quét được</div>
+              <div style="display:flex; flex-direction:column; gap:6px;">
+                <sc-for list="{{ selDevice.scans }}" as="s" hint-placeholder-count="3">
+                  <div style="display:flex; justify-content:space-between; font-size:11.5px; font-family:'IBM Plex Mono',monospace; color:{{ s.color }}; background:oklch(97% 0.006 250); border-radius:6px; padding:6px 9px;">
+                    <span>{{ s.name }}</span><span>{{ s.rssi }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- ================= LOGS ================= -->
+      <sc-if value="{{ isLogs }}" hint-placeholder-val="{{ false }}">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px,1fr)); gap:14px;">
+          <div style="background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:12px; padding:14px 16px;"><div style="font-size:11.5px; font-weight:600; color:oklch(52% 0.02 250);">TỔNG BẢN GHI</div><div style="font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:600; color:oklch(56% 0.19 255); margin-top:4px;">{{ logTotal }}</div></div>
+          <div style="background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:12px; padding:14px 16px;"><div style="font-size:11.5px; font-weight:600; color:oklch(52% 0.02 250);">CẢNH BÁO</div><div style="font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:600; color:oklch(58% 0.15 70); margin-top:4px;">{{ logWarnings }}</div></div>
+          <div style="background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:12px; padding:14px 16px;"><div style="font-size:11.5px; font-weight:600; color:oklch(52% 0.02 250);">BẢN GHI SINH TỒN</div><div style="font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:600; color:oklch(62% 0.14 155); margin-top:4px;">{{ logVitals }}</div></div>
+          <div style="background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:12px; padding:14px 16px;"><div style="font-size:11.5px; font-weight:600; color:oklch(52% 0.02 250);">LỖI HỆ THỐNG</div><div style="font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:600; color:oklch(58% 0.21 25); margin-top:4px;">{{ logErrors }}</div></div>
+        </div>
+
+        <div style="position:relative; flex:1 1 260px; max-width:420px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="oklch(60% 0.02 250)" stroke-width="2" stroke-linecap="round" style="position:absolute; left:12px; top:50%; transform:translateY(-50%);"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
+          <input value="{{ logSearch }}" onChange="{{ onLogSearch }}" placeholder="Tìm theo thời gian, thiết bị, giường, nội dung..." style="width:100%; height:38px; border-radius:9px; border:1px solid oklch(88% 0.01 250); padding:0 12px 0 36px; font-size:13.5px; font-family:inherit; background:oklch(99% 0.002 250); color:oklch(24% 0.03 255);"/>
+        </div>
+
+        <div style="display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap;">
+          <div style="flex:2 1 640px; min-width:0; background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:14px; overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse; min-width:600px;">
+              <thead>
+                <tr style="background:oklch(96% 0.008 250);">
+                  <th style="text-align:left; font-size:11px; font-weight:700; color:oklch(52% 0.02 250); padding:12px 14px; text-transform:uppercase;">Thời gian</th>
+                  <th style="text-align:left; font-size:11px; font-weight:700; color:oklch(52% 0.02 250); padding:12px 14px; text-transform:uppercase;">Loại</th>
+                  <th style="text-align:left; font-size:11px; font-weight:700; color:oklch(52% 0.02 250); padding:12px 14px; text-transform:uppercase;">Thiết bị/Giường</th>
+                  <th style="text-align:left; font-size:11px; font-weight:700; color:oklch(52% 0.02 250); padding:12px 14px; text-transform:uppercase;">Nội dung</th>
+                  <th style="text-align:left; font-size:11px; font-weight:700; color:oklch(52% 0.02 250); padding:12px 14px; text-transform:uppercase;">Mức độ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{ filteredLogs }}" as="log" hint-placeholder-count="6">
+                  <tr onClick="{{ log.onSelect }}" style="cursor:pointer; background:{{ log.rowBg }}; border-top:1px solid oklch(94% 0.006 250);">
+                    <td style="padding:11px 14px; font-size:12px; color:oklch(50% 0.02 250); font-family:'IBM Plex Mono',monospace; white-space:nowrap;">{{ log.time }}</td>
+                    <td style="padding:11px 14px; font-size:12.5px; font-weight:600;">{{ log.category }}</td>
+                    <td style="padding:11px 14px; font-size:12.5px; font-family:'IBM Plex Mono',monospace;">{{ log.device }}</td>
+                    <td style="padding:11px 14px; font-size:12.5px; color:oklch(28% 0.03 255);">{{ log.message }}</td>
+                    <td style="padding:11px 14px; font-size:12px; font-weight:700; color:{{ log.color }};">{{ log.level }}</td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+
+          <div style="flex:1 1 300px; min-width:280px; background:oklch(99% 0.002 250); border:1px solid oklch(90% 0.01 250); border-radius:14px; padding:18px;">
+            <div style="font-size:12.5px; font-weight:700; color:oklch(52% 0.02 250); letter-spacing:0.4px; text-transform:uppercase; margin-bottom:12px;">Chi tiết nhật ký</div>
+            <div style="display:flex; flex-direction:column; gap:9px; padding-bottom:14px; border-bottom:1px solid oklch(94% 0.006 250);">
+              <div style="display:flex; justify-content:space-between; font-size:12.5px;"><span style="color:oklch(52% 0.02 250);">Mã log</span><span style="font-weight:600; font-family:'IBM Plex Mono',monospace;">{{ selLog.id }}</span></div>
+              <div style="display:flex; justify-content:space-between; font-size:12.5px;"><span style="color:oklch(52% 0.02 250);">Thời gian</span><span style="font-weight:600; font-family:'IBM Plex Mono',monospace;">{{ selLog.time }}</span></div>
+              <div style="display:flex; justify-content:space-between; font-size:12.5px;"><span style="color:oklch(52% 0.02 250);">Thiết bị</span><span style="font-weight:600;">{{ selLog.device }}</span></div>
+              <div style="display:flex; justify-content:space-between; font-size:12.5px;"><span style="color:oklch(52% 0.02 250);">Mức độ</span><span style="font-weight:600; color:{{ selLog.color }};">{{ selLog.level }}</span></div>
+            </div>
+            <div style="padding-top:14px;">
+              <div style="font-size:11.5px; font-weight:700; color:oklch(52% 0.02 250); text-transform:uppercase; margin-bottom:6px;">Nội dung chi tiết</div>
+              <div style="font-size:13px; color:oklch(28% 0.03 255); line-height:1.5;">{{ selLog.detail }}</div>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+
+class Component extends DCLogic {
+  state = {
+    activeTab: 'dashboard',
+    viewportWidth: (typeof window !== 'undefined' ? window.innerWidth : 1440),
+    bedSearch: '', bedRoom: 'Tất cả', bedStatus: 'Tất cả', selectedBedId: null,
+    deviceSearch: '', deviceType: 'Tất cả', selectedDeviceId: null,
+    alertSearch: '', alertFilter: 'Tất cả', selectedAlertId: null, ackedIds: {},
+    logSearch: '', selectedLogId: null,
+  };
+
+  BEDS = [
+    { id: 'Giường 01', room: 'Phòng 01', status: 'NGUY CẤP', spo2: 84, hr: 128, temp: 38.6, drip: 23, online: true, updated: '08:41:03' },
+    { id: 'Giường 02', room: 'Phòng 01', status: 'CẢNH BÁO', spo2: 90, hr: 70, temp: 37.8, drip: 24, online: true, updated: '08:42:11' },
+    { id: 'Giường 03', room: 'Phòng 01', status: 'ỔN ĐỊNH', spo2: 98, hr: 76, temp: 36.8, drip: 30, online: true, updated: '08:42:40' },
+    { id: 'Giường 04', room: 'Phòng 02', status: 'ỔN ĐỊNH', spo2: 97, hr: 81, temp: 36.7, drip: 28, online: true, updated: '08:42:52' },
+    { id: 'Giường 05', room: 'Phòng 02', status: 'CẢNH BÁO', spo2: 93, hr: 112, temp: 37.6, drip: 26, online: true, updated: '08:42:35' },
+    { id: 'Giường 06', room: 'Phòng 02', status: 'NGOẠI TUYẾN', spo2: 0, hr: 0, temp: 0, drip: 0, online: false, updated: '08:29:02' },
+  ];
+
+  ALERTS = [
+    { id: 'a1', level: 'Nguy cấp', bed: 'Giường 01', message: 'SpO₂ thấp: 84% (ngưỡng < 90%)', spo2: '84%', hr: '128 bpm', temp: '38.6 °C', drip: '23/phút', time: '08:41  11/07/2026', ack: false },
+    { id: 'a2', level: 'Cảnh báo', bed: 'Giường 05', message: 'Nhịp tim cao: 112 bpm (ngưỡng > 100)', spo2: '93%', hr: '112 bpm', temp: '37.6 °C', drip: '26/phút', time: '08:37  11/07/2026', ack: false },
+    { id: 'a3', level: 'Cảnh báo', bed: 'Giường 02', message: 'Nhiệt độ cao: 37.8 °C (ngưỡng > 37.5)', spo2: '90%', hr: '70 bpm', temp: '37.8 °C', drip: '24/phút', time: '08:22  11/07/2026', ack: false },
+    { id: 'a4', level: 'Nguy cấp', bed: 'Giường 06', message: 'Mất kết nối thiết bị quá 3 giây', spo2: '--', hr: '--', temp: '--', drip: '--', time: '08:29  11/07/2026', ack: true },
+    { id: 'a5', level: 'Cảnh báo', bed: 'Giường 03', message: 'Tốc độ nhỏ giọt vượt ngưỡng cấu hình', spo2: '98%', hr: '76 bpm', temp: '36.8 °C', drip: '30/phút', time: '07:58  11/07/2026', ack: true },
+    { id: 'a6', level: 'Nguy cấp', bed: 'Giường 01', message: 'Nhịp tim bất thường: 128 bpm', spo2: '84%', hr: '128 bpm', temp: '38.6 °C', drip: '23/phút', time: '07:40  11/07/2026', ack: true },
+  ];
+
+  DEVICES = [
+    { id: 'xG26-01', type: 'xG26', assignedTo: 'Giường 01', room: 'Phòng 01', status: 'TRỰC TUYẾN', ble: 'Đã join', zigbee: 'Sẵn sàng', battery: '82% · -44 dBm', eui64: '0x64028FFFFE641802', updated: '08:42:52  11/07/2026' },
+    { id: 'xG26-02', type: 'xG26', assignedTo: 'Giường 02', room: 'Phòng 01', status: 'CHỜ DUYỆT', ble: 'Chưa join', zigbee: 'Sẵn sàng', battery: '81% · -48 dBm', eui64: '0x64028FFFFE641803', updated: '08:41:10  11/07/2026' },
+    { id: 'GW-01', type: 'Gateway', assignedTo: 'Gateway Phòng 01', room: 'Phòng 01', status: 'TRỰC TUYẾN', ble: '—', zigbee: 'Kênh 20', battery: '4 thiết bị · -44 dBm', eui64: '0x8B93', updated: '08:42:59  11/07/2026' },
+    { id: 'xG26-03', type: 'xG26', assignedTo: 'Giường 03', room: 'Phòng 02', status: 'TRỰC TUYẾN', ble: 'Đã join', zigbee: 'Sẵn sàng', battery: '76% · -50 dBm', eui64: '0x64028FFFFE641804', updated: '08:42:40  11/07/2026' },
+    { id: 'GW-02', type: 'Gateway', assignedTo: 'Gateway Phòng 02', room: 'Phòng 02', status: 'NGOẠI TUYẾN', ble: '—', zigbee: 'Kênh 15', battery: 'Lần thấy: 07:45', eui64: '0x5A21', updated: '07:45:12  11/07/2026' },
+    { id: 'xG26-04', type: 'xG26', assignedTo: 'Giường 04', room: 'Phòng 02', status: 'CẢNH BÁO', ble: 'Yếu', zigbee: 'Mất kết nối', battery: '19% · -72 dBm', eui64: '0x64028FFFFE641805', updated: '08:40:20  11/07/2026' },
+  ];
+
+  LOGS = [
+    { id: 'log-108', time: '08:42:52 11/07', category: 'Sinh tồn', device: 'Giường 04', message: 'Ghi nhận chỉ số sinh tồn định kỳ', level: 'Thành công', detail: 'Lưu bản ghi sinh tồn vào MySQL thành công, chu kỳ 10s.' },
+    { id: 'log-107', time: '08:42:11 11/07', category: 'Cảnh báo', device: 'Giường 02', message: 'Tạo cảnh báo mức Cảnh báo: nhiệt độ cao', level: 'Cảnh báo', detail: 'Nhiệt độ 37.8°C vượt ngưỡng cấu hình 37.5°C.' },
+    { id: 'log-106', time: '08:41:03 11/07', category: 'Cảnh báo', device: 'Giường 01', message: 'Tạo cảnh báo mức Nguy cấp: SpO₂ thấp', level: 'Nguy cấp', detail: 'SpO₂ giảm còn 84%, dưới ngưỡng nguy cấp 90%.' },
+    { id: 'log-105', time: '08:29:02 11/07', category: 'Cảnh báo', device: 'Giường 06', message: 'Thiết bị mất kết nối, chuyển trạng thái Ngoại tuyến', level: 'Nguy cấp', detail: 'Không nhận dữ liệu từ Giường 06 quá 3 giây.' },
+    { id: 'log-104', time: '08:15:44 11/07', category: 'Sinh tồn', device: 'Giường 05', message: 'Ghi nhận chỉ số sinh tồn định kỳ', level: 'Thông tin', detail: 'Lưu bản ghi sinh tồn vào MySQL thành công.' },
+    { id: 'log-103', time: '07:58:30 11/07', category: 'Cảnh báo', device: 'Giường 03', message: 'Tốc độ nhỏ giọt vượt ngưỡng', level: 'Cảnh báo', detail: 'Tốc độ nhỏ giọt đo được 30/phút, vượt ngưỡng cấu hình.' },
+    { id: 'log-102', time: '07:45:12 11/07', category: 'Cảnh báo', device: 'GW-02', message: 'Gateway Phòng 02 mất kết nối Zigbee', level: 'Nguy cấp', detail: 'Không phản hồi ping từ Gateway trong 60 giây.' },
+    { id: 'log-101', time: '07:40:02 11/07', category: 'Cảnh báo', device: 'Giường 01', message: 'Tạo cảnh báo mức Nguy cấp: nhịp tim bất thường', level: 'Nguy cấp', detail: 'Nhịp tim đo được 128 bpm, vượt ngưỡng 110 bpm.' },
+  ];
+
+  componentDidMount() {
+    this._onResize = () => this.setState({ viewportWidth: window.innerWidth });
+    window.addEventListener('resize', this._onResize);
+    window.updateBeds = (bedsObj) => {
+      try {
+        this.BEDS = bedsObj;
+        this.forceUpdate();
+      } catch (e) {
+        console.error("Lỗi cập nhật giường:", e);
+      }
+    };
+  }
+  componentWillUnmount() {
+    window.removeEventListener('resize', this._onResize);
+  }
+
+  statusColor(status) {
+    if (status === 'NGUY CẤP') return 'oklch(58% 0.21 25)';
+    if (status === 'CẢNH BÁO') return 'oklch(58% 0.15 70)';
+    if (status === 'ỔN ĐỊNH' || status === 'TRỰC TUYẾN') return 'oklch(62% 0.14 155)';
+    if (status === 'CHỜ DUYỆT') return 'oklch(58% 0.15 70)';
+    return 'oklch(55% 0.01 255)';
+  }
+  statusSoftBg(status) {
+    if (status === 'NGUY CẤP') return 'oklch(94% 0.06 25)';
+    if (status === 'CẢNH BÁO') return 'oklch(95% 0.06 70)';
+    if (status === 'ỔN ĐỊNH' || status === 'TRỰC TUYẾN') return 'oklch(94% 0.05 155)';
+    if (status === 'CHỜ DUYỆT') return 'oklch(95% 0.06 70)';
+    return 'oklch(93% 0.005 255)';
+  }
+  metricColor(kind, bed) {
+    if (bed.status === 'NGOẠI TUYẾN') return 'oklch(60% 0.015 250)';
+    if (kind === 'spo2') return bed.spo2 < 90 ? 'oklch(58% 0.21 25)' : bed.spo2 < 95 ? 'oklch(58% 0.15 70)' : 'oklch(62% 0.14 155)';
+    if (kind === 'hr') return (bed.hr < 60 || bed.hr > 110) ? 'oklch(58% 0.21 25)' : 'oklch(62% 0.14 155)';
+    if (kind === 'temp') return bed.temp >= 38 ? 'oklch(58% 0.21 25)' : bed.temp >= 37.5 ? 'oklch(58% 0.15 70)' : 'oklch(62% 0.14 155)';
+    return 'oklch(28% 0.03 255)';
+  }
+
+  navBtn(active, isCompact) {
+    return {
+      display: 'flex', alignItems: 'center', gap: '11px', width: '100%',
+      padding: isCompact ? '11px 0' : '11px 13px', justifyContent: isCompact ? 'center' : 'flex-start',
+      border: 'none', borderRadius: '9px', cursor: 'pointer',
+      background: active ? 'oklch(52% 0.16 255)' : 'transparent',
+      color: active ? 'white' : 'oklch(78% 0.03 255)',
+      fontSize: '13.5px', fontWeight: active ? 600 : 500, fontFamily: 'inherit', marginBottom: '2px',
+    };
+  }
+
+  chipStyle(active) {
+    return {
+      height: '34px', padding: '0 14px', borderRadius: '8px', fontSize: '12.5px', fontWeight: 600,
+      border: active ? '1px solid oklch(80% 0.06 255)' : '1px solid oklch(88% 0.01 250)',
+      background: active ? 'oklch(93% 0.04 255)' : 'oklch(99% 0.002 250)',
+      color: active ? 'oklch(45% 0.16 255)' : 'oklch(35% 0.03 255)',
+      cursor: 'pointer', fontFamily: 'inherit',
+    };
+  }
+
+  renderVals() {
+    const s = this.state;
+    const isCompact = s.viewportWidth < 1120;
+    const sidebarWidth = isCompact ? 76 : 240;
+
+    const titles = {
+      dashboard: ['BẢNG THEO DÕI CHỈ SỐ GIƯỜNG BỆNH', 'Giám sát SpO₂, nhịp tim, nhiệt độ và tốc độ nhỏ giọt'],
+      beds: ['QUẢN LÝ GIƯỜNG BỆNH', 'Theo dõi trạng thái giường, phòng và chỉ số sinh tồn'],
+      alerts: ['GIAO DIỆN CẢNH BÁO', 'Theo dõi và xử lý cảnh báo giường bệnh theo thời gian thực'],
+      devices: ['QUẢN LÝ THIẾT BỊ', 'Theo dõi xG26, gateway Zigbee, BLE và trạng thái kết nối'],
+      logs: ['NHẬT KÝ HỆ THỐNG', 'Theo dõi lịch sử hoạt động, cảnh báo và kết nối thiết bị'],
+    };
+    const [pageTitle, pageSubtitle] = titles[s.activeTab];
+
+    const criticalAlertCount = this.ALERTS.filter(a => a.level === 'Nguy cấp' && !(s.ackedIds[a.id] || a.ack)).length;
+
+    // ---- Dashboard ----
+    const dashboardAlerts = this.BEDS.filter(b => b.status === 'NGUY CẤP' || b.status === 'CẢNH BÁO').slice(0, 4).map(b => ({
+      status: b.status, bedId: b.id, color: this.statusColor(b.status), softBg: this.statusSoftBg(b.status),
+      message: b.spo2 < 95 && b.spo2 > 0 ? `SpO₂ thấp: ${b.spo2}%` : b.temp >= 37.5 ? `Nhiệt độ cao: ${b.temp}°C` : `Nhịp tim: ${b.hr} bpm`,
+    }));
+    const rooms = [...new Set(this.BEDS.map(b => b.room))].sort();
+    const roomSummary = rooms.map(r => ({ name: r, count: this.BEDS.filter(b => b.room === r).length }));
+
+    // ---- Beds ----
+    const bedRooms = ['Tất cả', ...rooms];
+    const bedStatuses = ['Tất cả', 'ỔN ĐỊNH', 'CẢNH BÁO', 'NGUY CẤP', 'NGOẠI TUYẾN'];
+    const bedRoomChips = bedRooms.map(r => ({ label: r, style: this.chipStyle(s.bedRoom === r), onClick: () => this.setState({ bedRoom: r }) }));
+    const bedStatusChips = bedStatuses.map(st => ({ label: st === 'Tất cả' ? 'Tất cả trạng thái' : st, style: this.chipStyle(s.bedStatus === st), onClick: () => this.setState({ bedStatus: st }) }));
+
+    const filteredBeds = this.BEDS.filter(b => {
+      const kw = s.bedSearch.trim().toLowerCase();
+      const matchKw = !kw || b.id.toLowerCase().includes(kw) || b.room.toLowerCase().includes(kw);
+      const matchRoom = s.bedRoom === 'Tất cả' || b.room === s.bedRoom;
+      const matchStatus = s.bedStatus === 'Tất cả' || b.status === s.bedStatus;
+      return matchKw && matchRoom && matchStatus;
+    }).map(b => ({
+      id: b.id, room: b.room, status: b.status,
+      color: this.statusColor(b.status), softBg: this.statusSoftBg(b.status),
+      selected: s.selectedBedId === b.id ? 'oklch(56% 0.19 255)' : 'oklch(90% 0.01 250)',
+      shadow: s.selectedBedId === b.id ? '0 0 0 3px oklch(94% 0.03 255)' : 'none',
+      spo2Text: b.spo2 > 0 ? b.spo2 + '%' : '--', spo2Color: this.metricColor('spo2', b),
+      hrText: b.hr > 0 ? b.hr + ' bpm' : '--', hrColor: this.metricColor('hr', b),
+      tempText: b.temp > 0 ? b.temp.toFixed(1) + '°C' : '--', tempColor: this.metricColor('temp', b),
+      dripText: b.drip > 0 ? b.drip + '/p' : '--',
+      connColor: b.online ? 'oklch(62% 0.14 155)' : 'oklch(55% 0.01 255)', connText: b.online ? 'Trực tuyến' : 'Mất kết nối',
+      updated: b.updated,
+      onSelect: () => this.setState({ selectedBedId: b.id }),
+    }));
+
+    const quickBedSrc = this.BEDS.find(b => b.id === (s.selectedBedId)) || filteredBeds.length && this.BEDS.find(b => b.id === filteredBeds[0].id) || this.BEDS[0];
+    const quickAlerts = [];
+    if (quickBedSrc.spo2 > 0 && quickBedSrc.spo2 < 90) quickAlerts.push(`SpO₂ thấp: ${quickBedSrc.spo2}% (ngưỡng < 90%)`);
+    if (quickBedSrc.hr > 110) quickAlerts.push(`Nhịp tim cao: ${quickBedSrc.hr} bpm`);
+    if (quickBedSrc.temp >= 37.5 && quickBedSrc.temp > 0) quickAlerts.push(`Nhiệt độ cao: ${quickBedSrc.temp}°C`);
+    const quickBed = {
+      id: quickBedSrc.id, room: quickBedSrc.room, device: 'xG26', 
+      usage: quickBedSrc.status === 'NGOẠI TUYẾN' ? 'Chưa xác định' : 'Đang dùng',
+      usageColor: quickBedSrc.status === 'NGOẠI TUYẾN' ? 'oklch(55% 0.01 255)' : 'oklch(62% 0.14 155)',
+      connColor: quickBedSrc.online ? 'oklch(62% 0.14 155)' : 'oklch(55% 0.01 255)',
+      connText: quickBedSrc.online ? 'Trực tuyến' : 'Mất kết nối',
+      updatedFull: quickBedSrc.updated + '  11/07/2026',
+      alerts: quickAlerts, noAlerts: quickAlerts.length === 0,
+    };
+
+    // ---- Alerts ----
+    const alertStatuses = ['Tất cả', 'Nguy cấp', 'Cảnh báo', 'Chưa xác nhận', 'Đã xác nhận'];
+    const alertFilterChips = alertStatuses.map(f => ({ label: f, style: this.chipStyle(s.alertFilter === f), onClick: () => this.setState({ alertFilter: f }) }));
+    const ackOf = (a) => !!(s.ackedIds[a.id] ?? a.ack);
+    const filteredAlerts = this.ALERTS.filter(a => {
+      const kw = s.alertSearch.trim().toLowerCase();
+      const matchKw = !kw || a.bed.toLowerCase().includes(kw) || a.message.toLowerCase().includes(kw);
+      const acked = ackOf(a);
+      const matchFilter = s.alertFilter === 'Tất cả' || a.level === s.alertFilter || (s.alertFilter === 'Chưa xác nhận' && !acked) || (s.alertFilter === 'Đã xác nhận' && acked);
+      return matchKw && matchFilter;
+    }).map(a => {
+      const acked = ackOf(a);
+      return {
+        id: a.id, bed: a.bed, message: a.message, time: a.time,
+        levelText: a.level.toUpperCase(), color: this.statusColor(a.level === 'Nguy cấp' ? 'NGUY CẤP' : 'CẢNH BÁO'),
+        rowBg: s.selectedAlertId === a.id ? 'oklch(94% 0.03 255)' : (acked ? 'oklch(98% 0.003 250)' : 'oklch(99% 0.002 250)'),
+        ackColor: acked ? 'oklch(62% 0.14 155)' : 'oklch(58% 0.21 25)', ackText: acked ? 'Đã xác nhận' : 'Chưa xác nhận',
+        acknowledged: acked,
+        ackBtnText: acked ? 'Đã xác nhận' : 'Xác nhận',
+        ackBtnStyle: { fontSize: '11.5px', fontWeight: 600, padding: '6px 10px', borderRadius: '7px', border: '1px solid oklch(88% 0.01 250)', background: acked ? 'oklch(95% 0.01 250)' : 'oklch(56% 0.19 255)', color: acked ? 'oklch(55% 0.01 255)' : 'white', cursor: acked ? 'default' : 'pointer', fontFamily: 'inherit' },
+        onAck: (e) => { e.stopPropagation(); if (!acked) this.setState(st => ({ ackedIds: { ...st.ackedIds, [a.id]: true } })); },
+        onSelect: () => this.setState({ selectedAlertId: a.id }),
+      };
+    });
+    const selAlertSrc = this.ALERTS.find(a => a.id === s.selectedAlertId) || (filteredAlerts.length ? this.ALERTS.find(a => a.id === filteredAlerts[0].id) : this.ALERTS[0]);
+    const selAlertAcked = ackOf(selAlertSrc);
+    const selAlert = {
+      bed: selAlertSrc.bed, time: selAlertSrc.time, message: selAlertSrc.message,
+      levelText: selAlertSrc.level.toUpperCase(), color: this.statusColor(selAlertSrc.level === 'Nguy cấp' ? 'NGUY CẤP' : 'CẢNH BÁO'),
+      softBg: this.statusSoftBg(selAlertSrc.level === 'Nguy cấp' ? 'NGUY CẤP' : 'CẢNH BÁO'),
+      spo2: selAlertSrc.spo2, hr: selAlertSrc.hr, temp: selAlertSrc.temp, drip: selAlertSrc.drip,
+      acknowledged: selAlertAcked, ackBtnTextBig: selAlertAcked ? '✓ Đã xác nhận' : '✓ Xác nhận cảnh báo',
+      ackBtnStyleBig: { width: '100%', height: '40px', borderRadius: '9px', border: 'none', fontSize: '13px', fontWeight: 700, cursor: selAlertAcked ? 'default' : 'pointer', fontFamily: 'inherit', background: selAlertAcked ? 'oklch(93% 0.01 250)' : 'oklch(56% 0.19 255)', color: selAlertAcked ? 'oklch(55% 0.01 255)' : 'white' },
+      onAck: () => { if (!selAlertAcked) this.setState(st => ({ ackedIds: { ...st.ackedIds, [selAlertSrc.id]: true } })); },
+    };
+
+    // ---- Devices ----
+    const deviceTypes = ['Tất cả', 'xG26', 'Gateway'];
+    const deviceFilterChips = deviceTypes.map(t => ({ label: t, style: this.chipStyle(s.deviceType === t), onClick: () => this.setState({ deviceType: t }) }));
+    const filteredDevices = this.DEVICES.filter(d => {
+      const kw = s.deviceSearch.trim().toLowerCase();
+      const matchKw = !kw || d.id.toLowerCase().includes(kw) || d.assignedTo.toLowerCase().includes(kw) || d.room.toLowerCase().includes(kw);
+      const matchType = s.deviceType === 'Tất cả' || d.type === s.deviceType;
+      return matchKw && matchType;
+    }).map(d => ({
+      id: d.id, assignedTo: d.assignedTo, room: d.room, status: d.status,
+      color: this.statusColor(d.status), softBg: this.statusSoftBg(d.status),
+      selected: s.selectedDeviceId === d.id ? 'oklch(56% 0.19 255)' : 'oklch(90% 0.01 250)',
+      shadow: s.selectedDeviceId === d.id ? '0 0 0 3px oklch(94% 0.03 255)' : 'none',
+      ble: d.ble, zigbee: d.zigbee, battery: d.battery,
+      onSelect: () => this.setState({ selectedDeviceId: d.id }),
+    }));
+    const selDeviceSrc = this.DEVICES.find(d => d.id === s.selectedDeviceId) || (filteredDevices.length ? this.DEVICES.find(d => d.id === filteredDevices[0].id) : this.DEVICES[0]);
+    const selDevice = {
+      id: selDeviceSrc.id, status: selDeviceSrc.status, color: this.statusColor(selDeviceSrc.status),
+      type: selDeviceSrc.type, assignedTo: selDeviceSrc.assignedTo, room: selDeviceSrc.room,
+      eui64: selDeviceSrc.eui64, updated: selDeviceSrc.updated,
+      scans: [
+        { name: 'Gateway P01 · CH20', rssi: '-44 dBm', color: 'oklch(62% 0.14 155)' },
+        { name: 'Gateway P02 · CH15', rssi: '-67 dBm', color: 'oklch(58% 0.21 25)' },
+        { name: 'Mạng dự phòng · CH11', rssi: '-72 dBm', color: 'oklch(62% 0.14 155)' },
+      ],
+    };
+
+    // ---- Logs ----
+    const filteredLogs = this.LOGS.filter(l => {
+      const kw = s.logSearch.trim().toLowerCase();
+      return !kw || l.device.toLowerCase().includes(kw) || l.message.toLowerCase().includes(kw) || l.category.toLowerCase().includes(kw);
+    }).map(l => ({
+      id: l.id, time: l.time, category: l.category, device: l.device, message: l.message, level: l.level,
+      color: this.statusColor(l.level === 'Nguy cấp' ? 'NGUY CẤP' : l.level === 'Cảnh báo' ? 'CẢNH BÁO' : l.level === 'Thành công' ? 'ỔN ĐỊNH' : ''),
+      rowBg: s.selectedLogId === l.id ? 'oklch(94% 0.03 255)' : 'oklch(99% 0.002 250)',
+      onSelect: () => this.setState({ selectedLogId: l.id }),
+    }));
+    const selLogSrc = this.LOGS.find(l => l.id === s.selectedLogId) || (filteredLogs.length ? this.LOGS.find(l => l.id === filteredLogs[0].id) : this.LOGS[0]);
+    const selLog = {
+      id: selLogSrc.id, time: selLogSrc.time, device: selLogSrc.device, detail: selLogSrc.detail,
+      level: selLogSrc.level, color: this.statusColor(selLogSrc.level === 'Nguy cấp' ? 'NGUY CẤP' : selLogSrc.level === 'Cảnh báo' ? 'CẢNH BÁO' : 'ỔN ĐỊNH'),
+    };
+
+    return {
+      isCompact, sidebarWidth,
+      isDashboard: s.activeTab === 'dashboard', isBeds: s.activeTab === 'beds', isAlerts: s.activeTab === 'alerts', isDevices: s.activeTab === 'devices', isLogs: s.activeTab === 'logs',
+      pageTitle, pageSubtitle,
+      setTabDashboard: () => this.setState({ activeTab: 'dashboard' }),
+      setTabBeds: () => this.setState({ activeTab: 'beds' }),
+      setTabAlerts: () => this.setState({ activeTab: 'alerts' }),
+      setTabDevices: () => this.setState({ activeTab: 'devices' }),
+      setTabLogs: () => this.setState({ activeTab: 'logs' }),
+      navBtnStyleDashboard: this.navBtn(s.activeTab === 'dashboard', isCompact),
+      navBtnStyleBeds: this.navBtn(s.activeTab === 'beds', isCompact),
+      navBtnStyleAlerts: this.navBtn(s.activeTab === 'alerts', isCompact),
+      navBtnStyleDevices: this.navBtn(s.activeTab === 'devices', isCompact),
+      navBtnStyleLogs: this.navBtn(s.activeTab === 'logs', isCompact),
+      navBtnStyleDisabled: { ...this.navBtn(false, isCompact), color: 'oklch(45% 0.02 255)', cursor: 'default' },
+      navBtnHoverStyle: { background: 'oklch(30% 0.07 255)' },
+      hasCriticalAlerts: criticalAlertCount > 0, criticalAlertCount,
+
+      totalBeds: this.BEDS.length,
+      warningCount: this.BEDS.filter(b => b.status === 'CẢNH BÁO').length,
+      criticalCount: this.BEDS.filter(b => b.status === 'NGUY CẤP').length,
+      offlineCount: this.BEDS.filter(b => b.status === 'NGOẠI TUYẾN').length,
+      dashboardAlerts, noDashboardAlerts: dashboardAlerts.length === 0, roomSummary,
+
+      bedSearch: s.bedSearch, onBedSearch: (e) => this.setState({ bedSearch: e.target.value }),
+      onRefresh: () => this.forceUpdate(),
+      bedRoomChips, bedStatusChips, filteredBeds, quickBed,
+
+      alertTotal: this.ALERTS.length,
+      alertCritical: this.ALERTS.filter(a => a.level === 'Nguy cấp' && !ackOf(a)).length,
+      alertWarning: this.ALERTS.filter(a => a.level === 'Cảnh báo' && !ackOf(a)).length,
+      alertAck: this.ALERTS.filter(a => ackOf(a)).length,
+      alertSearch: s.alertSearch, onAlertSearch: (e) => this.setState({ alertSearch: e.target.value }),
+      alertFilterChips, filteredAlerts, selAlert,
+
+      deviceSearch: s.deviceSearch, onDeviceSearch: (e) => this.setState({ deviceSearch: e.target.value }),
+      deviceFilterChips, filteredDevices, selDevice,
+
+      logTotal: this.LOGS.length,
+      logWarnings: this.LOGS.filter(l => l.level === 'Cảnh báo' || l.level === 'Nguy cấp').length,
+      logVitals: this.LOGS.filter(l => l.category === 'Sinh tồn').length,
+      logErrors: 0,
+      logSearch: s.logSearch, onLogSearch: (e) => this.setState({ logSearch: e.target.value }),
+      filteredLogs, selLog,
+    };
+  }
+}
+
+</script>
+</body>
+</html>

@@ -4,7 +4,9 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Windows.Forms;
+using Microsoft.Web.WebView2.WinForms;
 
 namespace Server
 {
@@ -26,6 +28,7 @@ namespace Server
         private Button nutCanhBao = null!;
         private Button nutThietBi = null!;
         private Button nutNhatKy = null!;
+        private WebView2 webView = null!;
         private readonly Dictionary<string, BedCardView> danhSachGiuong = new Dictionary<string, BedCardView>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, BedData> duLieuGiuongHienTai = new Dictionary<string, BedData>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, Label> nhanThongKe = new Dictionary<string, Label>(StringComparer.OrdinalIgnoreCase);
@@ -72,7 +75,7 @@ namespace Server
             base.OnFormClosed(e);
         }
 
-        private void TaoGiaoDien()
+        private async void TaoGiaoDien()
         {
             Controls.Clear();
             nhanThongKe.Clear();
@@ -88,39 +91,29 @@ namespace Server
             AutoScaleMode = AutoScaleMode.Dpi;
             Font = new Font("Segoe UI", 9F, FontStyle.Regular);
 
-            TableLayoutPanel root = new TableLayoutPanel();
-            root.Dock = DockStyle.Fill;
-            root.ColumnCount = 2;
-            root.RowCount = 1;
-            root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 145));
-            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            Controls.Add(root);
-
-            root.Controls.Add(TaoThanhDieuHuong(), 0, 0);
-            khungNoiDungChinh = new Panel
-            {
-                Dock = DockStyle.Fill,
-                BackColor = Color.FromArgb(244, 248, 253)
-            };
-            root.Controls.Add(khungNoiDungChinh, 1, 0);
-
+            // Initialize old views in memory to prevent backend NullReferenceException
             manHinhDashboard = new DashboardView();
             manHinhGiuong = new BedManagementView();
             manHinhGiuong.SaveIntervalRequested += (s, e) => HienThiCauHinhChuKyLuuSql();
             manHinhCanhBao = new AlertManagementView();
             manHinhThietBi = new DeviceManagementView();
             manHinhNhatKy = new SystemLogView();
-            khungNoiDungChinh.Controls.Add(manHinhDashboard);
-            khungNoiDungChinh.Controls.Add(manHinhGiuong);
-            khungNoiDungChinh.Controls.Add(manHinhCanhBao);
-            khungNoiDungChinh.Controls.Add(manHinhThietBi);
-            khungNoiDungChinh.Controls.Add(manHinhNhatKy);
-
             lblTrangThaiKetNoi = new Label();
+
+            // Initialize WebView2
+            webView = new WebView2
+            {
+                Dock = DockStyle.Fill
+            };
+            Controls.Add(webView);
+
+            string htmlPath = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\..\Thiết kế lại giao diện responsive\HIS Server Console.dc.html"));
+            
+            await webView.EnsureCoreWebView2Async();
+            webView.CoreWebView2.Navigate("file:///" + htmlPath.Replace("\\", "/"));
 
             TaoBonGiuongBenh();
             CapNhatThongKe();
-            ChuyenTab("Giường bệnh");
         }
 
         private Control TaoThanhDieuHuong()
@@ -850,6 +843,25 @@ namespace Server
             CapNhatGiuongApi(duLieu);
             CapNhatCanhBao(duLieu);
             CapNhatThongKe();
+
+            // Cập nhật lên màn hình HTML mới
+            if (webView != null && webView.CoreWebView2 != null)
+            {
+                var htmlBeds = duLieuGiuongHienTai.Values.Select(b => new {
+                    id = b.MaGiuong,
+                    room = b.Phong,
+                    status = b.TrangThai,
+                    spo2 = b.Spo2,
+                    hr = b.NhipTim,
+                    temp = b.NhietDo,
+                    drip = b.TocDoNhoGiot,
+                    online = b.TrangThai != "NGOẠI TUYẾN",
+                    updated = b.ThoiGianCapNhat.ToString("HH:mm:ss")
+                }).ToList();
+                
+                string json = JsonSerializer.Serialize(htmlBeds);
+                webView.CoreWebView2.ExecuteScriptAsync($"if(window.updateBeds) window.updateBeds({json});");
+            }
         }
 
         private BedCardView TaoTheGiuongBenh(BedData duLieu)
